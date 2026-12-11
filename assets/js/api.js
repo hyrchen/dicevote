@@ -2,8 +2,8 @@
    接口封装 + 本机身份
 
    身份按「哪一天 + 哪种票」分开存：
-     gn_token:2026-12-12:inv   受邀
-     gn_token:2026-12-12:gst   普通
+     dicevote_token:2026-12-12:inv   受邀
+     dicevote_token:2026-12-12:gst   普通
    所以一个浏览器可以同时是 12/12 的受邀者、12/13 的普通人，
    甚至同一天开两个标签，一个受邀一个普通，互不覆盖。
 
@@ -14,7 +14,7 @@
 (function (global) {
   'use strict';
 
-  var BOOT = global.GN_BOOT || {};
+  var BOOT = global.DICEVOTE_BOOT || {};
   var DATE = BOOT.date || '';
   var LINK = BOOT.token || '';
   var LINK_KIND = LINK.indexOf('inv-') === 0 ? 'inv' : (LINK.indexOf('gst-') === 0 ? 'gst' : '');
@@ -38,21 +38,21 @@
   var token = '';
   var slots = LINK_KIND ? [LINK_KIND] : ['inv', 'gst'];
   for (var i = 0; i < slots.length && !token; i++) {
-    token = readStore('gn_token', slots[i]);
+    token = readStore('dicevote_token', slots[i]);
     if (token) kind = slots[i];
   }
 
   function setToken(value) {
     token = value || '';
-    writeStore('gn_token', token);
+    writeStore('dicevote_token', token);
   }
 
   /** 走到第几步，也是按日期和身份分开记，换一场不会串 */
   function progress() {
-    return kind ? readStore('gn_progress', kind) : '';
+    return kind ? readStore('dicevote_progress', kind) : '';
   }
   function setProgress(value) {
-    writeStore('gn_progress', value);
+    writeStore('dicevote_progress', value);
   }
 
   /** 给 vote.js 用：同一场、同一身份下的草稿键 */
@@ -69,7 +69,7 @@
 
   function request(path, body, method) {
     var headers = { 'Accept': 'application/json' };
-    if (token) headers['X-GN-Token'] = token;
+    if (token) headers['X-DICEVOTE-Token'] = token;
 
     var init = { method: method || 'POST', headers: headers, cache: 'no-store' };
     if (init.method !== 'GET') {

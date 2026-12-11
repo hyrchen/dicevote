@@ -37,7 +37,7 @@ if (preg_match('#^/p/(\d{4}-\d{2}-\d{2})(?:/(?:inv|gst)-[a-z0-9]+)?/?$#', $path,
 
 // 根路径：跳到最近一场；一场都没有就去后台
 if ($path === '/') {
-    $poll = gn_poll_latest(gn_db());
+    $poll = dicevote_poll_latest(dicevote_db());
     header('Location: ' . ($poll ? '/p/' . $poll['poll_date'] . '/' : '/admin'), true, 302);
     exit;
 }

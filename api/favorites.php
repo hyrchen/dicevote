@@ -4,32 +4,32 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
-$poll = gn_require_poll($pdo);
-$me = gn_require_player($pdo, $poll);
+$pdo = dicevote_db();
+$poll = dicevote_require_poll($pdo);
+$me = dicevote_require_player($pdo, $poll);
 
-if ($me['kind'] !== GN_KIND_GUEST) {
-    gn_fail('NOT_GUEST', '这个接口只给普通票用。', 403);
+if ($me['kind'] !== DICEVOTE_KIND_GUEST) {
+    dicevote_fail('NOT_GUEST', '这个接口只给普通票用。', 403);
 }
-$known = array_keys(gn_games());
-$body = gn_body();
+$known = array_keys(dicevote_games());
+$body = dicevote_body();
 
 $favorites = [];
-foreach (gn_decode_list($body['favorites'] ?? null) as $id) {
+foreach (dicevote_decode_list($body['favorites'] ?? null) as $id) {
     if (in_array($id, $known, true) && !in_array($id, $favorites, true)) {
         $favorites[] = $id;
     }
 }
 
 if (!$favorites) {
-    gn_fail('EMPTY_FAVORITES', '先挑一个想看的。');
+    dicevote_fail('EMPTY_FAVORITES', '先挑一个想看的。');
 }
-if (count($favorites) > GN_FAVORITES_MAX) {
-    gn_fail('TOO_MANY_FAVORITES', '最多挑 ' . GN_FAVORITES_MAX . ' 个。');
+if (count($favorites) > DICEVOTE_FAVORITES_MAX) {
+    dicevote_fail('TOO_MANY_FAVORITES', '最多挑 ' . DICEVOTE_FAVORITES_MAX . ' 个。');
 }
 
 $stmt = $pdo->prepare('UPDATE players SET favorites = ?, submitted_at = NOW() WHERE id = ?');
 $stmt->execute([json_encode($favorites), (int) $me['id']]);
 
-$me = gn_find_player($pdo, (int) $poll['id'], gn_token());
-gn_respond(gn_state($pdo, $poll, $me, gn_token_kind($poll, gn_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
+dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));

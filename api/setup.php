@@ -5,39 +5,39 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
-$poll = gn_require_poll($pdo);
-$me = gn_require_player($pdo, $poll);
+$pdo = dicevote_db();
+$poll = dicevote_require_poll($pdo);
+$me = dicevote_require_player($pdo, $poll);
 
-if ($me['kind'] !== GN_KIND_INVITE) {
-    gn_fail('NOT_INVITED', '你不能划掉游戏。', 403);
+if ($me['kind'] !== DICEVOTE_KIND_INVITE) {
+    dicevote_fail('NOT_INVITED', '你不能划掉游戏。', 403);
 }
-$known = array_keys(gn_games());
-$body = gn_body();
+$known = array_keys(dicevote_games());
+$body = dicevote_body();
 
 $excluded = [];
-foreach (gn_decode_list($body['excluded'] ?? null) as $id) {
+foreach (dicevote_decode_list($body['excluded'] ?? null) as $id) {
     if (in_array($id, $known, true) && !in_array($id, $excluded, true)) {
         $excluded[] = $id;
     }
 }
-if (count($excluded) > gn_max_exclude()) {
-    gn_fail('TOO_MANY_EXCLUDED', '最多划 ' . gn_max_exclude() . ' 个。');
+if (count($excluded) > dicevote_max_exclude()) {
+    dicevote_fail('TOO_MANY_EXCLUDED', '最多划 ' . dicevote_max_exclude() . ' 个。');
 }
 
 $favorites = [];
-foreach (gn_decode_list($body['favorites'] ?? null) as $id) {
+foreach (dicevote_decode_list($body['favorites'] ?? null) as $id) {
     if (in_array($id, $known, true)
         && !in_array($id, $excluded, true)
         && !in_array($id, $favorites, true)) {
         $favorites[] = $id;
     }
 }
-if (count($favorites) > GN_FAVORITES_MAX) {
-    gn_fail('TOO_MANY_FAVORITES', '心头好最多 ' . GN_FAVORITES_MAX . ' 个。');
+if (count($favorites) > DICEVOTE_FAVORITES_MAX) {
+    dicevote_fail('TOO_MANY_FAVORITES', '心头好最多 ' . DICEVOTE_FAVORITES_MAX . ' 个。');
 }
 
-$before = gn_decode_list($me['excluded']);
+$before = dicevote_decode_list($me['excluded']);
 sort($before);
 $after = $excluded;
 sort($after);
@@ -49,5 +49,5 @@ $sql = $before === $after
 $stmt = $pdo->prepare($sql);
 $stmt->execute([json_encode($excluded), json_encode($favorites), (int) $me['id']]);
 
-$me = gn_find_player($pdo, (int) $poll['id'], gn_token());
-gn_respond(gn_state($pdo, $poll, $me, gn_token_kind($poll, gn_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
+dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));

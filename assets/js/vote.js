@@ -144,7 +144,7 @@
    * 按「哪一天 + 哪种票」分开存，同一个浏览器投两场不会互相覆盖。
    */
   function draftKey() {
-    return API.scope('gn_draft');
+    return API.scope('dicevote_draft');
   }
 
   function saveDraft() {

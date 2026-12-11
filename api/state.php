@@ -5,9 +5,9 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
-$poll = gn_require_poll($pdo);
-$kind = gn_token_kind($poll, gn_request_token());
-$me = gn_find_player($pdo, (int) $poll['id'], gn_token());
+$pdo = dicevote_db();
+$poll = dicevote_require_poll($pdo);
+$kind = dicevote_token_kind($poll, dicevote_request_token());
+$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
 
-gn_respond(gn_state($pdo, $poll, $me, $kind));
+dicevote_respond(dicevote_state($pdo, $poll, $me, $kind));

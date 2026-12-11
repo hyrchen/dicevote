@@ -4,7 +4,7 @@
  * 抓不到就继续用上一次的；一次都没抓到就返回空，前端不显示价格。
  */
 
-function gn_http_get(string $url, int $timeout = 8): ?string
+function dicevote_http_get(string $url, int $timeout = 8): ?string
 {
     $context = stream_context_create([
         'http' => [
@@ -34,13 +34,13 @@ function gn_http_get(string $url, int $timeout = 8): ?string
 }
 
 /** Steam 支持一次问一批 appid */
-function gn_fetch_prices(array $appids): array
+function dicevote_fetch_prices(array $appids): array
 {
     $out = [];
     foreach (array_chunk($appids, 10) as $chunk) {
         $url = 'https://store.steampowered.com/api/appdetails?appids=' . implode(',', $chunk)
              . '&cc=cn&l=zh&filters=price_overview';
-        $raw = gn_http_get($url);
+        $raw = dicevote_http_get($url);
         if ($raw === null) {
             continue;
         }
@@ -72,7 +72,7 @@ function gn_fetch_prices(array $appids): array
     return $out;
 }
 
-function gn_price_cache(PDO $pdo): array
+function dicevote_price_cache(PDO $pdo): array
 {
     $row = $pdo->query("SELECT v, updated_at FROM cache WHERE k = 'steam_prices'")->fetch();
     if (!$row) {
@@ -86,15 +86,15 @@ function gn_price_cache(PDO $pdo): array
 }
 
 /** 缓存过期了才去抓；抓不到就返回手上这份 */
-function gn_price_snapshot(PDO $pdo, bool $force = false): array
+function dicevote_price_snapshot(PDO $pdo, bool $force = false): array
 {
-    $cache = gn_price_cache($pdo);
-    if (!$force && $cache['prices'] && time() - $cache['fetchedAt'] < GN_PRICE_TTL) {
+    $cache = dicevote_price_cache($pdo);
+    if (!$force && $cache['prices'] && time() - $cache['fetchedAt'] < DICEVOTE_PRICE_TTL) {
         return $cache;
     }
 
     $appids = [];
-    foreach (gn_games() as $game) {
+    foreach (dicevote_games() as $game) {
         if (!empty($game['appid'])) {
             $appids[] = (int) $game['appid'];
         }
@@ -104,7 +104,7 @@ function gn_price_snapshot(PDO $pdo, bool $force = false): array
         return $cache;
     }
 
-    $fetched = gn_fetch_prices($appids);
+    $fetched = dicevote_fetch_prices($appids);
     if (!$fetched) {
         return $cache;
     }
@@ -121,7 +121,7 @@ function gn_price_snapshot(PDO $pdo, bool $force = false): array
 }
 
 /** 给前端用的：只回价格，不触发联网 */
-function gn_price_map(PDO $pdo): array
+function dicevote_price_map(PDO $pdo): array
 {
-    return gn_price_cache($pdo)['prices'];
+    return dicevote_price_cache($pdo)['prices'];
 }

@@ -5,7 +5,7 @@
  * art 是 Steam 商店页的实机截图（assets/games/），空数组表示没有截图，前端画占位图。
  */
 
-function gn_games(): array
+function dicevote_games(): array
 {
     static $games = null;
     if ($games !== null) {
@@ -159,10 +159,10 @@ function gn_games(): array
 }
 
 /** 给前端的列表形态 */
-function gn_games_list(): array
+function dicevote_games_list(): array
 {
     $out = [];
-    foreach (gn_games() as $id => $game) {
+    foreach (dicevote_games() as $id => $game) {
         $out[] = ['id' => $id] + $game;
     }
     return $out;

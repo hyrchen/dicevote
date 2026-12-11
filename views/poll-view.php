@@ -1,6 +1,6 @@
 <?php
 // 这个文件是模板，只能由 views/poll.php 载入
-if (!defined('GN_POLL_VIEW')) {
+if (!defined('DICEVOTE_POLL_VIEW')) {
     http_response_code(404);
     exit;
 }
@@ -12,7 +12,7 @@ if (!defined('GN_POLL_VIEW')) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07080A">
 <title><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
-<link rel="icon" href="<?php echo gn_favicon(); ?>">
+<link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/vote.css">
 <link rel="stylesheet" href="/assets/css/time.css">
@@ -208,7 +208,7 @@ if (!defined('GN_POLL_VIEW')) {
 </noscript>
 
 <script>
-window.GN_BOOT = {
+window.DICEVOTE_BOOT = {
   date: <?php echo json_encode($date, JSON_UNESCAPED_UNICODE); ?>,
   token: <?php echo json_encode($token, JSON_UNESCAPED_UNICODE); ?>
 };

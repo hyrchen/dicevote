@@ -14,7 +14,7 @@ header('Content-Type: text/html; charset=utf-8');
 $defaultDate = (new DateTimeImmutable('next saturday', new DateTimeZone('Asia/Shanghai')))->format('Y-m-d');
 
 // 已经登录过就直接把列表渲染出来，没登录才显示登录框（省一次 401）
-$loggedIn = gn_admin_cookie_ok();
+$loggedIn = dicevote_admin_cookie_ok();
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -23,7 +23,7 @@ $loggedIn = gn_admin_cookie_ok();
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07080A">
 <title>后台 · 我们玩什么？</title>
-<link rel="icon" href="<?php echo gn_favicon(); ?>">
+<link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <link rel="stylesheet" href="/assets/css/base.css">
 <style>
   body { background: var(--bg); color: var(--fg); font-family: var(--font); margin: 0; }

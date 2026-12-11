@@ -9,7 +9,7 @@ require_once __DIR__ . '/api/bootstrap.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
-$cfg = gn_cfg();
+$cfg = dicevote_cfg();
 $db = $cfg['db'];
 $checks = [];
 $fatal = null;
@@ -76,7 +76,7 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07080A">
 <title>安装自检 · 我们玩什么？</title>
-<link rel="icon" href="<?php echo gn_favicon(); ?>">
+<link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <link rel="stylesheet" href="/assets/css/base.css">
 <style>
   body { display: grid; place-items: center; padding: 40px 20px; }

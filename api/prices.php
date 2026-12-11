@@ -4,14 +4,14 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
+$pdo = dicevote_db();
 
 $force = ($_GET['force'] ?? '') === '1';
-if ($force && !gn_admin_cookie_ok()) {
-    gn_fail('FORBIDDEN', '强制刷新要先登录后台。', 403);
+if ($force && !dicevote_admin_cookie_ok()) {
+    dicevote_fail('FORBIDDEN', '强制刷新要先登录后台。', 403);
 }
 
-gn_respond([
+dicevote_respond([
     'ok'     => true,
-    'prices' => gn_price_snapshot($pdo, $force)['prices'],
+    'prices' => dicevote_price_snapshot($pdo, $force)['prices'],
 ]);

@@ -5,33 +5,33 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
-$poll = gn_require_poll($pdo);
-$me = gn_require_player($pdo, $poll);
+$pdo = dicevote_db();
+$poll = dicevote_require_poll($pdo);
+$me = dicevote_require_player($pdo, $poll);
 
-if ($me['kind'] !== GN_KIND_INVITE) {
-    gn_fail('NOT_INVITED', '你不参与抽签。', 403);
+if ($me['kind'] !== DICEVOTE_KIND_INVITE) {
+    dicevote_fail('NOT_INVITED', '你不参与抽签。', 403);
 }
-$body = gn_body();
+$body = dicevote_body();
 $again = !empty($body['again']);
 
-if (count(gn_decode_list($me['drawn'])) === GN_POOL && !$again) {
-    gn_respond(gn_state($pdo, $poll, $me, gn_token_kind($poll, gn_request_token())));
+if (count(dicevote_decode_list($me['drawn'])) === DICEVOTE_POOL && !$again) {
+    dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
 }
 
-$excluded = gn_decode_list($me['excluded']);
+$excluded = dicevote_decode_list($me['excluded']);
 $pool = [];
-foreach (array_keys(gn_games()) as $gameId) {
+foreach (array_keys(dicevote_games()) as $gameId) {
     if (!in_array($gameId, $excluded, true)) {
         $pool[] = $gameId;
     }
 }
-if (count($pool) < GN_POOL) {
-    gn_fail('POOL_TOO_SMALL', '剩下的游戏不够抽 ' . GN_POOL . ' 个。', 409);
+if (count($pool) < DICEVOTE_POOL) {
+    dicevote_fail('POOL_TOO_SMALL', '剩下的游戏不够抽 ' . DICEVOTE_POOL . ' 个。', 409);
 }
 
 $picked = [];
-for ($i = 0; $i < GN_POOL; $i++) {
+for ($i = 0; $i < DICEVOTE_POOL; $i++) {
     $index = random_int(0, count($pool) - 1);
     $picked[] = $pool[$index];
     array_splice($pool, $index, 1);
@@ -40,5 +40,5 @@ for ($i = 0; $i < GN_POOL; $i++) {
 $stmt = $pdo->prepare('UPDATE players SET drawn = ?, picks = ?, submitted_at = NOW(), draws = draws + 1 WHERE id = ?');
 $stmt->execute([json_encode($picked), json_encode($picked), (int) $me['id']]);
 
-$me = gn_find_player($pdo, (int) $poll['id'], gn_token());
-gn_respond(gn_state($pdo, $poll, $me, gn_token_kind($poll, gn_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
+dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));

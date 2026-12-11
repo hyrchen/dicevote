@@ -4,18 +4,18 @@
  */
 require_once __DIR__ . '/lib.php';
 
-$pdo = gn_db();
-$poll = gn_require_poll($pdo);
-$me = gn_require_player($pdo, $poll);
+$pdo = dicevote_db();
+$poll = dicevote_require_poll($pdo);
+$me = dicevote_require_player($pdo, $poll);
 
-if ($me['kind'] !== GN_KIND_INVITE) {
-    gn_fail('NOT_INVITED', '你不参与约时间。', 403);
+if ($me['kind'] !== DICEVOTE_KIND_INVITE) {
+    dicevote_fail('NOT_INVITED', '你不参与约时间。', 403);
 }
-$known = array_flip(gn_time_keys());
-$body = gn_body();
+$known = array_flip(dicevote_time_keys());
+$body = dicevote_body();
 
 $slots = [];
-foreach (gn_decode_str_list($body['slots'] ?? null) as $key) {
+foreach (dicevote_decode_str_list($body['slots'] ?? null) as $key) {
     if (isset($known[$key]) && !in_array($key, $slots, true)) {
         $slots[] = $key;
     }
@@ -24,5 +24,5 @@ foreach (gn_decode_str_list($body['slots'] ?? null) as $key) {
 $stmt = $pdo->prepare('UPDATE players SET free = ? WHERE id = ?');
 $stmt->execute([json_encode($slots), (int) $me['id']]);
 
-$me = gn_find_player($pdo, (int) $poll['id'], gn_token());
-gn_respond(gn_state($pdo, $poll, $me, gn_token_kind($poll, gn_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
+dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));

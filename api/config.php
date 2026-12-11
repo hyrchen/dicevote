@@ -12,13 +12,13 @@ $env = static function (string $key, string $fallback): string {
 
 return [
     'db' => [
-        'host'    => $env('GN_DB_HOST', '127.0.0.1'),
-        'port'    => (int) $env('GN_DB_PORT', '3306'),
-        'name'    => $env('GN_DB_NAME', 'dicevote'),
-        'user'    => $env('GN_DB_USER', 'dicevote'),
-        'pass'    => $env('GN_DB_PASS', ''),
+        'host'    => $env('DICEVOTE_DB_HOST', '127.0.0.1'),
+        'port'    => (int) $env('DICEVOTE_DB_PORT', '3306'),
+        'name'    => $env('DICEVOTE_DB_NAME', 'dicevote'),
+        'user'    => $env('DICEVOTE_DB_USER', 'dicevote'),
+        'pass'    => $env('DICEVOTE_DB_PASS', ''),
         'charset' => 'utf8mb4',
     ],
 
-    'admin_token' => $env('GN_ADMIN_TOKEN', 'dicevote'),
+    'admin_token' => $env('DICEVOTE_ADMIN_TOKEN', 'dicevote'),
 ];

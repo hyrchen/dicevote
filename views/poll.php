@@ -15,25 +15,25 @@ require_once __DIR__ . '/../api/lib.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
-$pdo = gn_db();
+$pdo = dicevote_db();
 
 // 这一场不存在时照常把页面发出去，由前端弹出提示；不直接回 JSON
 $date = $m[1];
-$poll = gn_poll_by_date($pdo, $date);
+$poll = dicevote_poll_by_date($pdo, $date);
 if (!$poll) {
     http_response_code(404);
     $token = '';
     $kind = null;
-    $title = gn_title($date);
-    define('GN_POLL_VIEW', true);
+    $title = dicevote_title($date);
+    define('DICEVOTE_POLL_VIEW', true);
     require __DIR__ . '/poll-view.php';
     exit;
 }
 
 $date = (string) $poll['poll_date'];
-$token = gn_request_token();
-$kind = gn_token_kind($poll, $token);
-$title = gn_title($date);
+$token = dicevote_request_token();
+$kind = dicevote_token_kind($poll, $token);
+$title = dicevote_title($date);
 
-define('GN_POLL_VIEW', true);
+define('DICEVOTE_POLL_VIEW', true);
 require __DIR__ . '/poll-view.php';
