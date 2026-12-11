@@ -1,0 +1,97 @@
+name: Bug Report / 缺陷反馈
+description: Report a reproducible bug in dicevote / 提交可复现的问题
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug.
+        感谢你反馈问题。
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Bug Summary / 问题概述
+      description: Describe the issue clearly and concisely. / 请简要描述问题。
+      placeholder: What went wrong? / 出现了什么问题？
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      description: If possible, list the shortest steps to reproduce it. / 如方便，请提供最小复现步骤。
+      placeholder: |
+        1. 打开 /p/2026-12-12/inv-xxxx/
+        2. 划掉两个游戏
+        3. 出现错误 ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / 版本
+      description: dicevote commit hash. / dicevote 的 commit hash。
+      placeholder: e.g. a8545bc / 例如 a8545bc
+    validations:
+      required: true
+
+  - type: dropdown
+    id: page
+    attributes:
+      label: Affected Page / 出问题的页面
+      description: Which page were you on? / 你当时在哪个页面？
+      options:
+        - 投票页 / Poll page
+        - 结果页 / Result page
+        - 后台 / Admin
+        - 安装自检 / install.php
+        - 其他 / Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 运行环境
+      description: PHP and MySQL versions, web server, and browser. / PHP 与 MySQL 版本、Web 服务器及浏览器。
+      placeholder: |
+        e.g. / 例如
+        PHP 8.2.13, MySQL 8.0.35, nginx 1.24
+        Chrome 131 / Safari 18
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior / 期望行为
+      description: What should have happened? / 你期望的结果是什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / 实际行为
+      description: What actually happened? / 实际发生了什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots / 日志或截图
+      description: Paste relevant PHP error log output or add screenshots. / 贴出相关的 PHP 错误日志或截图。
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist / 提交前确认
+      options:
+        - label: I have searched existing issues before submitting this report. / 我已先搜索过现有 Issue。
+        - label: I have removed sensitive information from logs and screenshots, including database credentials and admin token. / 我已移除日志和截图中的敏感信息，包括数据库凭据和后台口令。
