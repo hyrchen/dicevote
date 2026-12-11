@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="./assets/logo.svg" alt="dicevote" width="96" />
   <h1>dicevote</h1>
   <p>给固定搭子群用的多人游戏投票工具，划掉不想玩的、挑出心头好，抽签定出这次玩什么</p>
 </div>
@@ -65,12 +66,23 @@ export DICEVOTE_ADMIN_TOKEN=your-admin-token
 php -S 127.0.0.1:8000 index.php
 ```
 
-nginx 需要把所有不存在的路径交给 `index.php`，否则 `/p/<日期>/` 这类地址会 404：
+项目使用伪静态：`/p/<日期>/`、`/admin` 这些地址在磁盘上并不存在，需要把请求转交给 `index.php` 处理。nginx 默认不会这么做，不加规则会直接 404。在站点的 `server` 块里加上：
 
 ```nginx
 location / {
     try_files $uri $uri/ /index.php?$query_string;
 }
+```
+
+用 1Panel、宝塔这类面板时，不用手动改配置文件，在站点的「伪静态」设置里填入上面这段内容即可，保存后重新加载 nginx 生效。Apache 环境改用 `.htaccess`：
+
+```apache
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
+</IfModule>
 ```
 
 ## 📖 使用说明
