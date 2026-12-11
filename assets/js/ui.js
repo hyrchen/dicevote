@@ -135,13 +135,15 @@
   }
 
   /* ---------------- 配色 ----------------
-     三档：浅色 / 深色 / 跟随系统，默认浅色。
+     三档：浅色 / 深色 / 跟随系统，默认跟随系统。
      实际主题由 head 里的引导脚本先定好（避免闪白），这里只负责点按钮换档。
      存储用 localStorage：换页、刷新都记得住，两台设备互不干扰。 */
 
   var THEME_KEY = 'dicevote-theme';
   var THEME_MODES = ['light', 'dark', 'auto'];
   var THEME_LABEL = { light: '浅色', dark: '深色', auto: '跟随系统' };
+  /* 默认档位只在这里定义一次，和 api/bootstrap.php 里的引导脚本保持一致 */
+  var THEME_DEFAULT = 'auto';
 
   var systemDark = global.matchMedia
     ? global.matchMedia('(prefers-color-scheme: dark)')
@@ -149,7 +151,7 @@
 
   function themeMode() {
     var mode = document.documentElement.getAttribute('data-theme-mode');
-    return THEME_MODES.indexOf(mode) > -1 ? mode : 'light';
+    return THEME_MODES.indexOf(mode) > -1 ? mode : THEME_DEFAULT;
   }
 
   /** 把某一档落到 DOM 上：档位属性 + 解析后的实际主题 + 移动端地址栏配色 */
@@ -169,7 +171,7 @@
   }
 
   function setTheme(mode) {
-    if (THEME_MODES.indexOf(mode) === -1) mode = 'light';
+    if (THEME_MODES.indexOf(mode) === -1) mode = THEME_DEFAULT;
     try {
       localStorage.setItem(THEME_KEY, mode);
     } catch (e) { /* 存不了就算了，这一次照样生效 */ }
@@ -200,7 +202,7 @@
     // 别的标签页换了档位，这边也跟着换
     global.addEventListener('storage', function (event) {
       if (event.key !== THEME_KEY) return;
-      applyTheme(THEME_MODES.indexOf(event.newValue) > -1 ? event.newValue : 'light');
+      applyTheme(THEME_MODES.indexOf(event.newValue) > -1 ? event.newValue : THEME_DEFAULT);
     });
 
     // 引导脚本已经把属性写好了，这里只补按钮的可读名
