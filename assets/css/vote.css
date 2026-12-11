@@ -1,0 +1,797 @@
+/* ============================================================
+   投票页：领票、划掉、心头好、抽签、时间
+   ============================================================ */
+
+/* ---------------- 领票 ---------------- */
+
+.join-wrap {
+  display: grid;
+  align-content: center;
+  max-width: 620px;
+  min-height: calc(100svh - 66px - 130px);
+  padding-top: clamp(8px, 4vh, 40px);
+}
+
+.join-title {
+  font-size: clamp(27px, 3.2vw, 40px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.join-lede {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+.join-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: clamp(26px, 4vw, 38px);
+}
+
+.field {
+  display: grid;
+  gap: 9px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.field-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.field input {
+  width: 100%;
+  height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 18px;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .2s, background .2s, box-shadow .24s;
+}
+.field input::placeholder { color: var(--fg-3); }
+.field input:hover { border-color: var(--line-2); }
+.field input:focus {
+  outline: none;
+  border-color: rgba(201, 247, 90, .55);
+  background: var(--panel-2);
+  box-shadow: 0 0 0 3px rgba(201, 247, 90, .1);
+}
+.field input[aria-invalid="true"] {
+  border-color: rgba(255, 107, 82, .6);
+  box-shadow: 0 0 0 3px rgba(255, 107, 82, .1);
+  animation: shake .32s var(--ease);
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  60% { transform: translateX(4px); }
+}
+
+.join-foot { margin-top: 14px; }
+
+/* ---------------- 每一步的标题 ---------------- */
+
+.view-head { margin-bottom: clamp(20px, 3vw, 26px); }
+
+.view-title {
+  font-size: clamp(32px, 4.2vw, 46px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.032em;
+}
+
+.view-note {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+
+/* ---------------- 01 划掉 ---------------- */
+
+.exclude-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 940px;
+  margin-bottom: 12px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+.counter {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--fg-3);
+}
+.counter b {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.gcard-wrap { position: relative; display: block; }
+.gcard-wrap .gcard { width: 100%; height: 100%; }
+
+.gcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  animation: card-in .62s var(--ease) backwards;
+  animation-delay: var(--i, 0s);
+  transition: transform .26s var(--ease), border-color .22s, box-shadow .3s, background .22s;
+}
+.gcard:hover { transform: translateY(-5px); border-color: var(--line-2); box-shadow: 0 20px 44px rgba(0, 0, 0, .5); }
+.gcard:active { transform: translateY(-1px) scale(.985); }
+.gcard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(201, 247, 90, 0);
+  transition: box-shadow .3s var(--ease);
+}
+.gcard:hover::after { box-shadow: inset 0 0 0 1.5px rgba(201, 247, 90, .3); }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(16px) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 两张实机截图轮换：底图慢慢推近，上面一张错峰淡入淡出 */
+.gcard-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: #0A0C0F;
+  overflow: hidden;
+  /* 变灰走过渡，不是一刀切；刀光扫过去的时候颜色正好褪完 */
+  transition: filter .3s var(--ease);
+}
+.gshot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform, opacity;
+  animation: gshot-pan 22s ease-in-out infinite alternate;
+  animation-delay: var(--s, 0s);
+}
+.gshot.b { z-index: 1; }
+.gshot.a {
+  z-index: 2;
+  opacity: 0;
+  animation: gshot-pan 22s ease-in-out infinite alternate, gshot-fade 15s linear infinite;
+  animation-delay: var(--s, 0s), calc(var(--s, 0s) + 1.4s);
+}
+@keyframes gshot-pan {
+  from { transform: scale(1.07) translate3d(-1.2%, 1%, 0); }
+  to   { transform: scale(1.17) translate3d(1.6%, -1.6%, 0); }
+}
+@keyframes gshot-fade {
+  0%, 6%   { opacity: 0; }
+  16%, 54% { opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+
+/* 没有截图的游戏：画一块斜纹，不假装是实机 */
+.gcard-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px),
+    radial-gradient(120% 120% at 30% 10%, #1C2128, #0A0C0F 70%);
+}
+.gcard-fallback b {
+  font-family: var(--mono);
+  font-size: 26px;
+  letter-spacing: .12em;
+  color: rgba(255, 255, 255, .22);
+}
+
+.gcard-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(7, 8, 10, 0) 38%, rgba(7, 8, 10, .78) 100%);
+}
+.gcard-dim {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 4;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(7, 8, 10, .62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: var(--fg-2);
+}
+/* 价格是次要信息，用中性色。酸绿只留给分数、投票和主按钮 */
+/* 价格角标：照 Steam 商店的样子——折扣块、划掉的原价、现价
+   折扣块用品牌色，原价灰掉划一道，现价最亮 */
+.gcard-price {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 4px;
+  border-radius: 7px;
+  background: rgba(7, 8, 10, .78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.gcard-price:not(.has-off) { padding-left: 9px; }
+
+.gcard-price .price-off {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--acid);
+  color: var(--acid-ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcard-price .price-was {
+  color: var(--fg-3);
+  font-size: 11.5px;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcard-price .price-now {
+  color: var(--fg);
+  font-weight: 700;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gcard-body {
+  display: grid;
+  gap: 5px;
+  padding: 12px 13px 14px;
+  transition: opacity .3s var(--ease), filter .3s var(--ease);
+}
+.gcard-name {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -.022em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gcard-en {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gcard-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+
+/* 评分只作参考，不进分数：小小一行，数字比标签亮一点就够 */
+.gcard-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.gcard-rating .rt { display: inline-flex; align-items: baseline; gap: 4px; }
+.gcard-rating i { font-style: normal; color: var(--fg-3); }
+.gcard-rating b { font-weight: 700; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+
+/* TGA 是奖项，给一点点金棕，跟评分的灰分开 */
+.gcard-tga {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid rgba(214, 186, 120, .3);
+  border-radius: 4px;
+  background: rgba(214, 186, 120, .1);
+}
+.gcard-tga i { color: rgba(214, 186, 120, .85); letter-spacing: .04em; }
+.gcard-tga b { color: #E2CB95; font-weight: 700; }
+.chip {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.chip-lang { border-color: rgba(201, 247, 90, .24); color: var(--acid); }
+
+/* ---------------- 划掉 ----------------
+   盖住整张卡（不只截图那块），中间盖一个戳，卡片整体退成灰的。
+   点下去那一下的动效由 JS 用 WAAPI 播（见 slashCard），这里只管「划掉之后」的静止状态。
+   注意别在 .gcard 上放 animation: fill both：动画被移除时元素会掉回 :hover 的
+   transform，卡片会往上跳 5px，看起来像闪了一下。 */
+.gcard-kill {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* 刀光：JS 每次点击现造一条，播完删掉。宽度和角度由 JS 给 */
+.gcard-slash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 170%;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff 16%, #fff 84%, transparent);
+  box-shadow: 0 0 10px 2px rgba(255, 255, 255, .9), 0 0 44px 14px rgba(201, 247, 90, .3);
+}
+
+/* 冲击环：从戳的位置扩出去 */
+.gcard-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgba(244, 241, 233, .6);
+  pointer-events: none;
+}
+
+/* 戳 */
+.gcard-kill span {
+  padding: 8px 15px;
+  border: 2px solid rgba(244, 241, 233, .82);
+  border-radius: 9px;
+  background: rgba(10, 11, 14, .72);
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  opacity: 0;
+  transform: scale(.7) rotate(-12deg);
+  transition: opacity .12s linear, transform .16s var(--ease);
+}
+
+.gcard[aria-pressed="true"] { background: #0C0E11; border-color: rgba(255, 255, 255, .05); }
+.gcard[aria-pressed="true"] .gcard-media { filter: grayscale(1) brightness(.4) contrast(.92); }
+.gcard[aria-pressed="true"] .gcard-body { opacity: .34; filter: grayscale(1); }
+.gcard[aria-pressed="true"] .gcard-price { opacity: 0; }
+.gcard[aria-pressed="true"] .gcard-kill span {
+  opacity: 1;
+  transform: scale(1) rotate(-7deg);
+}
+
+/* 划满之后的卡片：能看不能点 */
+.gcard.is-locked { cursor: not-allowed; }
+.gcard.is-locked .gcard-media { filter: saturate(.5); }
+.gcard.is-locked .gcard-body { opacity: .4; }
+
+/* ---------------- 02 心头好 ---------------- */
+
+.fav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+}
+.fav-tile {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  animation: card-in .5s var(--ease) backwards;
+  animation-delay: var(--i, 0ms);
+  transition: border-color .2s, transform .16s var(--ease), background .2s;
+}
+.fav-tile:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.fav-tile[aria-pressed="true"] { border-color: rgba(201, 247, 90, .6); background: rgba(201, 247, 90, .07); }
+
+.fav-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 11px;
+  background: #0C0E12;
+  overflow: hidden;
+}
+.fav-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fav-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px);
+  font-family: var(--mono);
+  font-size: 17px;
+  color: rgba(255, 255, 255, .22);
+}
+.fav-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(7, 8, 10, .66);
+  color: var(--fg-3);
+  font-size: 14px;
+  opacity: 0;
+  transform: scale(.8);
+  transition: opacity .2s, transform .2s var(--ease), background .2s, color .2s;
+}
+.fav-tile[aria-pressed="true"] .fav-check {
+  opacity: 1;
+  transform: none;
+  background: var(--acid);
+  color: var(--acid-ink);
+}
+.fav-name {
+  padding: 0 4px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- 03 抽签 ---------------- */
+
+.draw-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(280px, 52vh, 540px);
+  margin: clamp(6px, 1.6vw, 16px) 0 4px;
+}
+
+/* 卡片墙：候选游戏铺满，高光在上面跳 */
+.wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 10px;
+  max-width: 940px;
+  margin: clamp(8px, 2vw, 18px) auto 0;
+  padding: 6px 0 2px;
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+}
+.wall[data-fade="1"] { opacity: 0; transform: scale(.97); }
+
+.wall-card {
+  position: relative;
+  flex: none;
+  width: 92px;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0C0E12;
+  opacity: .55;
+  overflow: hidden;
+  transition: opacity .18s, transform .18s var(--ease), box-shadow .18s;
+}
+.wall-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.85) brightness(.68);
+  transition: filter .18s;
+}
+.wall-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .03) 0 5px, transparent 5px 12px);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, .22);
+}
+.wall-card.is-hot {
+  z-index: 2;
+  opacity: 1;
+  border-color: var(--acid);
+  box-shadow: 0 0 0 2px rgba(201, 247, 90, .85), 0 14px 32px rgba(201, 247, 90, .28);
+  transform: translateY(-4px) scale(1.05);
+}
+.wall-card.is-hot img { filter: saturate(1.05) brightness(.95); }
+.wall-card.is-locked { opacity: 1; border-color: rgba(201, 247, 90, .5); }
+.wall-card.is-locked img { filter: saturate(1) brightness(.8); }
+.wall-card.is-locked::after {
+  content: attr(data-rank);
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--acid);
+  color: var(--acid-ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 领奖台：第二、三名在两边，第一名居中放大。
+   外层是纵向 flex，这里必须显式给宽度，否则 auto 外边距会吃掉拉伸，三列算成 0。 */
+.draw-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2.6vw, 30px);
+  align-items: end;
+  justify-items: center;
+  width: 100%;
+  max-width: 800px;
+  margin: clamp(14px, 3vw, 32px) auto 0;
+  perspective: 1400px;
+}
+.draw-slot {
+  position: relative;
+  width: 100%;
+  perspective: 1200px;
+  transition: transform .5s var(--ease);
+}
+.draw-slot[data-rank="1"] { order: 2; z-index: 3; transform: translateY(-28px) scale(1.06); }
+.draw-slot[data-rank="2"] { order: 1; z-index: 2; transform: scale(.94); }
+.draw-slot[data-rank="3"] { order: 3; z-index: 1; transform: translateY(22px) scale(.85); }
+
+.draw-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin: 0;
+}
+.dc-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.2, .9, .2, 1);
+}
+.draw-slot[data-open="1"] .dc-inner { transform: rotateY(180deg); }
+
+.dc-face {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0B0D10;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.dc-back {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(135deg, #16191F 0 10px, #101216 10px 20px);
+}
+.dc-back span {
+  font-family: var(--mono);
+  font-size: 32px;
+  letter-spacing: .1em;
+  color: rgba(255, 255, 255, .14);
+}
+
+.dc-front {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transform: rotateY(180deg);
+}
+.dc-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dc-art-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px),
+    radial-gradient(120% 120% at 30% 10%, #1C2128, #0A0C0F 70%);
+}
+.dc-art-fallback b { font-family: var(--mono); font-size: 32px; color: rgba(255, 255, 255, .2); }
+.dc-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 8, 10, .06) 0%, rgba(7, 8, 10, .55) 52%, rgba(7, 8, 10, .92) 100%);
+}
+.dc-rank,
+.dc-name,
+.dc-en,
+.dc-fav { position: relative; z-index: 2; }
+.dc-rank {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(7, 8, 10, .62);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--fg-2);
+}
+.draw-slot[data-rank="1"] .dc-rank { border: 1px solid rgba(201, 247, 90, .45); color: var(--acid); }
+.dc-fav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 9px;
+  border: 1px solid rgba(201, 247, 90, .5);
+  border-radius: 999px;
+  background: rgba(201, 247, 90, .18);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--acid);
+}
+.dc-name {
+  padding: 0 14px;
+  font-size: clamp(16px, 2.1vw, 22px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.dc-en {
+  padding: 3px 14px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.draw-slot[data-rank="1"] .dc-face {
+  border-color: rgba(201, 247, 90, .5);
+  box-shadow: 0 22px 54px rgba(201, 247, 90, .16);
+}
+.draw-slot[data-rank="2"] .dc-face,
+.draw-slot[data-rank="3"] .dc-face { opacity: .92; }
+
+.draw-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(58% 58% at 50% 45%, rgba(201, 247, 90, .22), transparent 72%);
+}
+.draw-flash[data-fire="1"] { animation: draw-flash .76s ease-out; }
+@keyframes draw-flash {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------------- 弹层（改名字） ---------------- */
+
+.sheet {
+  width: min(520px, calc(100vw - 28px));
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: #0F1115;
+  color: var(--fg);
+  box-shadow: var(--shadow-2);
+  overflow: visible;
+}
+.sheet::backdrop { background: rgba(4, 5, 6, .7); backdrop-filter: blur(3px); }
+.sheet-form { display: grid; gap: 12px; padding: 22px; }
+.sheet-title { font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+/* 弹层开着时的提示条：挪进弹层里（弹层在 top layer，页面上的固定定位盖不过它）。
+   贴在弹层下沿，也就是刚点的那组按钮下面。 */
+.sheet .toast {
+  position: absolute;
+  top: 100%;
+  bottom: auto;
+  margin-top: 12px;
+  max-width: calc(100vw - 28px);
+  transform: translate(-50%, -8px);
+}
+.sheet .toast[data-show="1"] { transform: translate(-50%, 0); }
+
+/* ---------------- 窄屏 ---------------- */
+
+@media (max-width: 760px) {
+  .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gcard-body { padding: 10px 11px 12px; gap: 4px; }
+  .gcard-name { font-size: 16px; }
+  .gcard-tags .chip { padding: 1px 5px; font-size: 11px; }
+  .gcard-kill span { padding: 5px 9px; font-size: 12px; letter-spacing: .1em; }
+}
+
+@media (max-width: 640px) {
+  /* 卡片只有半屏宽，三样东西排不下，原价让位——Steam 手机端也这么干 */
+  .gcard-price { gap: 5px; padding: 3px 7px 3px 3px; font-size: 12px; }
+  .gcard-price .price-was { display: none; }
+  .gcard-price .price-off { font-size: 10.5px; padding: 2px 5px; }
+  .gcard-price .price-now { font-size: 12px; }
+
+  .draw-cards { gap: 10px; margin-top: 18px; }
+  .draw-slot[data-rank="1"] { transform: translateY(-16px) scale(1.04); }
+  .draw-slot[data-rank="3"] { transform: translateY(12px) scale(.88); }
+  .dc-name { padding: 0 10px 12px; font-size: 14px; }
+  .dc-en { display: none; }
+  .dc-rank { display: none; }
+  .dc-fav { top: 7px; right: 7px; padding: 2px 7px; font-size: 11px; }
+  .wall { gap: 6px; }
+  .wall-card { width: 62px; }
+  .wall-card.is-locked::after { padding: 0 4px; font-size: 10px; }
+}

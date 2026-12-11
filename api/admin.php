@@ -1,0 +1,202 @@
+<?php
+/**
+ * 后台接口。先 login 换 cookie，之后的动作认这个 cookie。
+ *
+ * action=login          {key}
+ * action=logout
+ * action=list           {page}
+ * action=create         {date}
+ * action=reset          {date}               清空这一天的所有票
+ * action=delete_poll    {date}               连这一场投票一起删掉
+ * action=players        {date}               这一场的投票人名单
+ * action=remove_player  {date, seat}         删掉某个人的票
+ * action=rotate_token   {date, kind}         换掉受邀或普通的链接令牌
+ *
+ * 除 logout 外都回一页投票：{polls, page, pages, total}。
+ */
+require_once __DIR__ . '/lib.php';
+
+$pdo = gn_db();
+$body = gn_body();
+$action = isset($body['action']) && is_string($body['action']) ? $body['action'] : '';
+$page = isset($body['page']) && is_int($body['page']) ? $body['page'] : 1;
+$date = isset($body['date']) && is_string($body['date']) ? trim($body['date']) : '';
+
+if ($action === 'login') {
+    gn_admin_rate_limit();
+    $key = isset($body['key']) && is_string($body['key']) ? trim($body['key']) : '';
+    if (!gn_admin_ok($key)) {
+        gn_fail('FORBIDDEN', '口令不对。', 403);
+    }
+    gn_admin_rate_limit_clear();
+    gn_admin_set_cookie();
+    gn_respond(['ok' => true] + gn_admin_page($pdo, 1));
+}
+
+if ($action === 'logout') {
+    gn_admin_set_cookie(true);
+    gn_respond(['ok' => true]);
+}
+
+if (!gn_admin_cookie_ok()) {
+    gn_fail('FORBIDDEN', '先登录。', 401);
+}
+
+if ($action === 'list') {
+    gn_respond(['ok' => true] + gn_admin_page($pdo, $page));
+}
+
+if ($action === 'create') {
+    $poll = gn_poll_create($pdo, $date);
+    // 新建的这一场按日期倒序排在第几页，就翻到那一页
+    $page = gn_admin_page_of($pdo, (string) $poll['poll_date']);
+    gn_respond(['ok' => true] + gn_admin_page($pdo, $page) + ['created' => (string) $poll['poll_date']]);
+}
+
+if ($action === 'reset') {
+    $poll = gn_admin_poll($pdo, $date);
+    gn_poll_reset($pdo, $poll);
+    gn_respond(['ok' => true] + gn_admin_page($pdo, $page) + ['players' => gn_admin_players($pdo, $poll)]);
+}
+
+if ($action === 'delete_poll') {
+    $poll = gn_admin_poll($pdo, $date);
+    gn_poll_delete($pdo, $poll);
+    gn_respond(['ok' => true, 'deleted' => $date] + gn_admin_page($pdo, $page));
+}
+
+if ($action === 'players') {
+    $poll = gn_admin_poll($pdo, $date);
+    gn_respond(['ok' => true, 'players' => gn_admin_players($pdo, $poll)]);
+}
+
+if ($action === 'remove_player') {
+    $poll = gn_admin_poll($pdo, $date);
+    $seat = isset($body['seat']) && is_int($body['seat']) ? $body['seat'] : 0;
+    if ($seat < 1) {
+        gn_fail('BAD_SEAT', '这个人不在这一场里。', 404);
+    }
+
+    $stmt = $pdo->prepare('DELETE FROM players WHERE round_id = ? AND seat = ?');
+    $stmt->execute([(int) $poll['id'], $seat]);
+    if ($stmt->rowCount() === 0) {
+        gn_fail('NO_PLAYER', '这个人不在这一场里。', 404);
+    }
+
+    gn_respond(['ok' => true, 'players' => gn_admin_players($pdo, $poll)] + gn_admin_page($pdo, $page));
+}
+
+if ($action === 'rotate_token') {
+    $poll = gn_admin_poll($pdo, $date);
+    $kind = isset($body['kind']) && is_string($body['kind']) ? $body['kind'] : '';
+    if ($kind !== 'invite' && $kind !== 'guest') {
+        gn_fail('BAD_KIND', '只有受邀和普通两种链接。', 400);
+    }
+
+    // 只换链接令牌，不动已经领过票的人：他们的身份在自己的浏览器里
+    $column = $kind === 'invite' ? 'invite_token' : 'guest_token';
+    $token = ($kind === 'invite' ? 'inv-' : 'gst-') . bin2hex(random_bytes(9));
+    $stmt = $pdo->prepare("UPDATE rounds SET {$column} = ? WHERE id = ?");
+    $stmt->execute([$token, (int) $poll['id']]);
+
+    gn_respond(['ok' => true] + gn_admin_page($pdo, $page));
+}
+
+gn_fail('UNKNOWN_ACTION', '没这个操作。');
+
+/* ---------------- 列表 ---------------- */
+
+/** 取某一场，没有就 404 */
+function gn_admin_poll(PDO $pdo, string $date): array
+{
+    $poll = $date !== '' ? gn_poll_by_date($pdo, $date) : null;
+    if (!$poll) {
+        gn_fail('NO_POLL', ($date !== '' ? $date : '这一天') . ' 没有投票。', 404);
+    }
+    return $poll;
+}
+
+/** 某一天的投票按日期倒序排在哪一页 */
+function gn_admin_page_of(PDO $pdo, string $date): int
+{
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM rounds WHERE poll_date > ?');
+    $stmt->execute([$date]);
+    return intdiv((int) $stmt->fetchColumn(), GN_ADMIN_PAGE_SIZE) + 1;
+}
+
+/** 取一页投票，按日期倒序 */
+function gn_admin_page(PDO $pdo, int $page): array
+{
+    $total = (int) $pdo->query('SELECT COUNT(*) FROM rounds')->fetchColumn();
+    $pages = max(1, (int) ceil($total / GN_ADMIN_PAGE_SIZE));
+    $page = min(max(1, $page), $pages);
+
+    $stmt = $pdo->prepare('SELECT * FROM rounds ORDER BY poll_date DESC LIMIT ? OFFSET ?');
+    $stmt->bindValue(1, GN_ADMIN_PAGE_SIZE, PDO::PARAM_INT);
+    $stmt->bindValue(2, ($page - 1) * GN_ADMIN_PAGE_SIZE, PDO::PARAM_INT);
+    $stmt->execute();
+    $rows = $stmt->fetchAll();
+
+    // 这一页每场的人数，一次查完
+    $counts = [];
+    if ($rows) {
+        $ids = array_map(static function (array $row): int { return (int) $row['id']; }, $rows);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT round_id,
+                    SUM(kind = 'invite') AS invite,
+                    SUM(kind = 'guest') AS guest,
+                    SUM(submitted_at IS NOT NULL) AS submitted
+             FROM players WHERE round_id IN ($marks) GROUP BY round_id"
+        );
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() as $row) {
+            $counts[(int) $row['round_id']] = $row;
+        }
+    }
+
+    $polls = [];
+    foreach ($rows as $row) {
+        $polls[] = gn_admin_poll_row($row, $counts[(int) $row['id']] ?? []);
+    }
+
+    return ['polls' => $polls, 'page' => $page, 'pages' => $pages, 'total' => $total];
+}
+
+function gn_admin_poll_row(array $poll, array $counts): array
+{
+    $date = (string) $poll['poll_date'];
+    $base = gn_base_url() . '/p/' . $date . '/';
+
+    return [
+        'date'      => $date,
+        'invite'    => (int) ($counts['invite'] ?? 0),
+        'guest'     => (int) ($counts['guest'] ?? 0),
+        'submitted' => (int) ($counts['submitted'] ?? 0),
+        'links'     => [
+            'invite' => $base . $poll['invite_token'] . '/',
+            'guest'  => $base . $poll['guest_token'] . '/',
+            'public' => $base,
+        ],
+    ];
+}
+
+/** 这一场的投票人，按受邀、普通分组，座位号从小到大 */
+function gn_admin_players(PDO $pdo, array $poll): array
+{
+    $out = [];
+    foreach (gn_poll_players($pdo, (int) $poll['id']) as $player) {
+        $out[] = [
+            'seat'      => (int) $player['seat'],
+            'name'      => (string) $player['name'],
+            'kind'      => (string) $player['kind'],
+            'submitted' => gn_is_submitted($player),
+            'picks'     => count(gn_decode_list($player['picks'])),
+            'favorites' => count(gn_decode_list($player['favorites'])),
+            'vetoes'    => count(gn_decode_list($player['excluded'])),
+            'free'      => count(gn_decode_str_list($player['free'])),
+            'draws'     => (int) $player['draws'],
+        ];
+    }
+    return $out;
+}

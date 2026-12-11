@@ -1,0 +1,482 @@
+/* ============================================================
+   共用底座：变量、排版、顶栏、底栏、按钮、提示条
+   深墨底 + 暖白字 + 一道酸绿
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #07080A;
+  --panel: #111318;
+  --panel-2: #171A20;
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .18);
+
+  --fg: #F4F1E9;
+  --fg-2: #A8AEB8;
+  --fg-3: #8E949E;
+
+  --acid: #C9F75A;
+  --acid-ink: #0A0C08;
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+
+  --ease: cubic-bezier(.22, 1, .36, 1);
+
+  --shadow-1: 0 2px 10px rgba(0, 0, 0, .28);
+  --shadow-2: 0 20px 48px rgba(0, 0, 0, .48);
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas,
+          "Liberation Mono", monospace;
+
+  --pad: clamp(18px, 4vw, 40px);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* 背景：极淡的网格 + 两团冷光，只在边缘参与氛围 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(201, 247, 90, .075), transparent 62%),
+    radial-gradient(760px 420px at 92% -4%, rgba(96, 140, 255, .055), transparent 66%);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .5;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, .022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .022) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
+}
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+::selection { background: var(--acid); color: var(--acid-ink); }
+
+:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 90;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--acid);
+  color: var(--acid-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .2s var(--ease);
+}
+.skip:focus-visible { top: 12px; }
+
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+/* 只给读屏用的文字 */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------- 顶栏 ---------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 66px;
+  padding: 0 var(--pad);
+  border-bottom: 1px solid var(--line);
+  background: rgba(7, 8, 10, .74);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 和站点图标同一颗骰子：酸绿底，三个斜排的点 */
+.brand-mark {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 27% 27%, var(--acid-ink) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 50% 50%, var(--acid-ink) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 73% 73%, var(--acid-ink) 0 2px, transparent 2.5px),
+    var(--acid);
+  box-shadow: 0 0 0 1px rgba(201, 247, 90, .35), 0 0 22px rgba(201, 247, 90, .28);
+  animation: mark-breathe 6s ease-in-out infinite;
+}
+@keyframes mark-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(201, 247, 90, .35), 0 0 18px rgba(201, 247, 90, .2); }
+  50%      { box-shadow: 0 0 0 1px rgba(201, 247, 90, .5), 0 0 30px rgba(201, 247, 90, .4); }
+}
+
+.brand-word { min-width: 0; line-height: 1.15; }
+.brand-word b {
+  display: block;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+
+.seat-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+.seat-count i { font-style: normal; }
+.seat-count b { color: var(--fg-2); font-weight: 600; }
+
+/* 右上角的名字，点一下改 */
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(46vw, 320px);
+  min-height: 44px;
+  padding: 7px 14px 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .03);
+  color: var(--fg);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.user-pill:hover { border-color: rgba(201, 247, 90, .5); background: rgba(201, 247, 90, .07); }
+.user-pill b {
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--acid);
+  box-shadow: 0 0 8px rgba(201, 247, 90, .7);
+}
+.user-edit {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--fg-2);
+}
+
+/* ---------------- 主容器 ---------------- */
+
+.shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(26px, 5vw, 52px) var(--pad) calc(176px + env(safe-area-inset-bottom));
+}
+
+/* 没有底栏的页面（领票、围观结果、打不开）底部不需要那么大一截 */
+body[data-dock="0"] .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
+
+/* 新视图入场：内容从下方浮上来，只播一次 */
+.view-enter > * { animation: view-rise .46s var(--ease) both; }
+.view-enter > *:nth-child(2) { animation-delay: .04s; }
+.view-enter > *:nth-child(3) { animation-delay: .08s; }
+.view-enter > *:nth-child(4) { animation-delay: .12s; }
+.view-enter > *:nth-child(5) { animation-delay: .16s; }
+@keyframes view-rise {
+  from { opacity: .35; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* 围观（连票都没有）时没有步骤可走 */
+body[data-public="1"] .rail { display: none; }
+
+/* ---------------- 步骤条 ---------------- */
+
+.rail {
+  display: grid;
+  /* 步数按票种变：受邀五步，普通两步，所以不能写死列数 */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1.4vw, 16px);
+  margin-bottom: clamp(24px, 3.6vw, 36px);
+}
+
+.rail-step {
+  position: relative;
+  padding-top: 13px;
+  font-size: 13px;
+  letter-spacing: .02em;
+  color: var(--fg-3);
+  white-space: nowrap;
+  transition: color .3s var(--ease);
+}
+.rail-step::before,
+.rail-step::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left;
+}
+.rail-step::after {
+  background: var(--acid);
+  transform: scaleX(0);
+  transition: transform .5s var(--ease);
+}
+.rail-step[data-state="done"],
+.rail-step[data-state="active"] { color: var(--fg-2); }
+.rail-step[data-state="active"] { color: var(--fg); }
+.rail-step[data-state="done"]::after,
+.rail-step[data-state="active"]::after { transform: scaleX(1); }
+.rail-step b {
+  margin-right: 7px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .1em;
+}
+.rail-step[data-state="done"] b { color: var(--acid); }
+
+/* ---------------- 按钮 ----------------
+   全站只有一种形状和尺寸，没有边框、没有描边。
+   区分只有两点：填了酸绿的是一步的主操作（投票动线里的下一步），
+   其余都只是加粗的文字；破坏性操作用红字。
+   五步流程右下角那组是唯一例外——那里要指路。 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s var(--ease), background .2s,
+              color .2s, box-shadow .28s var(--ease), opacity .2s;
+}
+.btn:active { transform: scale(.975); }
+.btn:disabled { cursor: not-allowed; opacity: .34; }
+.btn:disabled:active { transform: none; }
+
+.btn-primary {
+  background: var(--acid);
+  color: var(--acid-ink);
+  box-shadow: 0 8px 26px rgba(201, 247, 90, .14);
+}
+.btn-primary:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(201, 247, 90, .24); }
+.btn-primary:active:not(:disabled) { box-shadow: 0 4px 14px rgba(201, 247, 90, .18); }
+
+.btn-quiet { color: var(--fg-2); }
+.btn-quiet:hover:not(:disabled) { color: var(--fg); background: rgba(255, 255, 255, .05); }
+
+/* 破坏性操作（停票、清空重投）：只换字色，形状和尺寸跟其它按钮一样 */
+.btn-danger { color: #E8B4AC; }
+.btn-danger:hover:not(:disabled) { color: #F5CEC7; background: rgba(198, 86, 72, .12); }
+
+.btn-ico {
+  font-family: var(--mono);
+  font-size: 14px;
+  transition: transform .3s var(--ease);
+}
+.btn:hover .btn-ico { transform: translateX(4px); }
+
+/* ---------------- 底部操作栏 ---------------- */
+
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  /* 按钮下面留一条给提示条，提示出现时按钮不用动 */
+  padding: 18px var(--pad) calc(64px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(7, 8, 10, .97) 34%, rgba(7, 8, 10, .82) 68%, rgba(7, 8, 10, 0));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.dock-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.dock-note {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dock-note b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.dock-note:empty { display: none; }
+.dock-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.dock-back { gap: 6px; }
+.dock-back-t { font-size: 14px; }
+
+/* ---------------- 提示条 ----------------
+   全站所有提示都走这里，一律贴在刚操作的那个按钮下面（位置由 ui.js 算）。
+   弹层打开时 ui.js 会把它挪进弹层，贴在弹层下沿，不会被遮罩盖住。 */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 80;
+  width: max-content;
+  max-width: min(92vw, 480px);
+  padding: 10px 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: rgba(23, 26, 32, .96);
+  box-shadow: var(--shadow-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fg);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity .24s var(--ease), transform .3s var(--ease);
+}
+.toast[data-show="1"] { opacity: 1; transform: translate(-50%, 0); }
+.toast[data-tone="bad"] { border-color: rgba(232, 180, 172, .4); color: #F0C4BC; }
+
+/* ---------------- 纸屑 ---------------- */
+
+.fx-dot {
+  position: fixed;
+  z-index: 90;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ---------------- 减少动态效果 ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------- 窄屏 ---------------- */
+
+@media (max-width: 640px) {
+  .topbar { height: 58px; }
+  .brand-word b { font-size: 14px; }
+  .topbar-right { gap: 8px; }
+  .seat-count { display: none; }
+  .user-pill { max-width: 52vw; padding: 6px 10px; font-size: 13px; }
+  .user-edit { display: none; }
+  .rail { gap: 4px; }
+  .rail-step { font-size: 11px; }
+  .dock-inner { gap: 12px; }
+  .dock-note { font-size: 12px; }
+  /* 「上一步」的文字要留着，只剩一个箭头就没有可读名了 */
+  .dock-back { padding: 0 13px; gap: 4px; }
+  .dock-back-t { font-size: 13px; }
+  .btn { padding: 0 18px; font-size: 15px; }
+
+  /* 窄屏三个按钮就把一行占满了，说明文字换到自己一行，别被挤成一个字 */
+  .dock-inner { flex-wrap: wrap; gap: 8px; }
+  .dock-note { flex: 1 1 100%; white-space: normal; }
+  .dock-actions { margin-left: auto; }
+}

@@ -1,0 +1,46 @@
+<?php
+/**
+ * 表结构。install.php 和 db.php 共用这一份。
+ *
+ * rounds 是一场投票：poll_date 唯一，一天一场。
+ * players 是票：kind 区分受邀（invite）和普通（guest）。
+ */
+return [
+    "CREATE TABLE IF NOT EXISTS rounds (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        poll_date DATE NOT NULL,
+        invite_token CHAR(32) NOT NULL,
+        guest_token CHAR(32) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY uq_poll_date (poll_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+    "CREATE TABLE IF NOT EXISTS players (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        round_id INT UNSIGNED NOT NULL,
+        seat SMALLINT UNSIGNED NOT NULL,
+        name VARCHAR(32) NOT NULL,
+        token CHAR(32) NOT NULL,
+        kind VARCHAR(8) NOT NULL,
+        excluded TEXT NULL,
+        drawn TEXT NULL,
+        picks TEXT NULL,
+        free TEXT NULL,
+        favorites TEXT NULL,
+        draws INT UNSIGNED NOT NULL DEFAULT 0,
+        submitted_at DATETIME NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY uq_round_seat (round_id, seat),
+        UNIQUE KEY uq_token (token),
+        KEY idx_round (round_id, kind)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+    "CREATE TABLE IF NOT EXISTS cache (
+        k VARCHAR(64) NOT NULL,
+        v LONGTEXT NULL,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (k)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+];

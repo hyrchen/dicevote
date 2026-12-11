@@ -1,0 +1,416 @@
+/* ============================================================
+   结果页：第一名、排名、大家的票
+   ============================================================ */
+
+/* ---------------- 第一名 ---------------- */
+
+.winner-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(12px, 3vw, 36px);
+  margin-top: clamp(10px, 2vw, 18px);
+  padding: clamp(22px, 3vw, 36px) 30px;
+  border: 1px solid rgba(201, 247, 90, .22);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(120% 170% at 100% 0%, rgba(201, 247, 90, .18), transparent 58%),
+    linear-gradient(160deg, #151912 0%, #0B0D10 62%);
+  overflow: hidden;
+  animation: winner-in .8s var(--ease) both;
+  transition: border-color .5s var(--ease), box-shadow .5s var(--ease);
+}
+.winner-card[data-lead="1"] { box-shadow: 0 0 0 1px rgba(201, 247, 90, .22), 0 26px 70px rgba(201, 247, 90, .1); }
+.winner-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(102deg, transparent 34%, rgba(255, 255, 255, .07) 48%, transparent 62%);
+  transform: translateX(-130%);
+  animation: sweep 1.8s var(--ease) .25s both;
+}
+@keyframes winner-in {
+  from { opacity: 0; transform: translateY(18px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+
+.winner-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center 38%;
+  opacity: .9;
+  filter: saturate(1.05) brightness(.95);
+  mask-image: linear-gradient(255deg, rgba(0, 0, 0, .96) 0%, rgba(0, 0, 0, .58) 46%, rgba(0, 0, 0, .1) 92%);
+  -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .96) 0%, rgba(0, 0, 0, .58) 46%, rgba(0, 0, 0, .1) 92%);
+  pointer-events: none;
+}
+.winner-body, .winner-score { position: relative; z-index: 1; }
+.winner-body { min-width: 0; }
+
+.winner-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--acid);
+}
+
+.winner-name {
+  margin: 8px 0 10px;
+  font-size: clamp(38px, 6.4vw, 80px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+.winner-name.is-tie { font-size: clamp(26px, 4.4vw, 52px); }
+.winner-name.swing { animation: name-swing .6s var(--ease); }
+@keyframes name-swing {
+  0% { transform: none; }
+  35% { transform: scale(1.03); }
+  100% { transform: none; }
+}
+
+.winner-meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+.winner-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: none;
+  padding-bottom: 6px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.winner-score b {
+  font-size: clamp(44px, 6.8vw, 84px);
+  font-weight: 750;
+  line-height: 1;
+  color: var(--acid);
+  letter-spacing: -.05em;
+}
+.winner-score i { font-style: normal; font-size: 14px; color: var(--fg-3); }
+
+/* ---------------- 面板 ---------------- */
+
+.panel { margin-top: clamp(32px, 5vw, 52px); }
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.panel-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.panel-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.empty {
+  padding: 26px 4px;
+  font-size: 15px;
+  color: var(--fg-3);
+}
+
+/* ---------------- 排名行 ---------------- */
+
+.rows { border-top: 1px solid var(--line); }
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 78px;
+  align-items: center;
+  gap: clamp(10px, 2vw, 20px);
+  padding: 16px 30px;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  will-change: transform;
+  transition: transform .55s var(--ease), background .3s;
+  animation: row-in .55s var(--ease) both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.row > *:not(.row-bg) { position: relative; z-index: 1; }
+
+/* 每行的游戏截图：当质感用，别压到看不清是什么游戏。
+   左边压一层渐变保证游戏名清楚，右边留亮，分数有暗底托着。 */
+.row-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center 42%;
+  opacity: .82;
+  filter: saturate(.92) brightness(.85) blur(1px);
+  box-shadow: inset 0 0 0 9999px rgba(9, 10, 12, .22);
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
+}
+
+.row[data-win="1"] .row-bg { opacity: .95; filter: saturate(1) brightness(.95) blur(1px); }
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 52%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(7, 8, 10, .93) 0%, rgba(7, 8, 10, .66) 46%, rgba(7, 8, 10, .12) 100%);
+}
+
+/* 右边压一层给分数托底：背景亮了，白字压在亮画面上会看不清 */
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 38%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(270deg, rgba(7, 8, 10, .94) 0%, rgba(7, 8, 10, .62) 44%, transparent 100%);
+}
+
+.row-rank {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
+}
+.row[data-win="1"] .row-rank { color: var(--acid); font-weight: 700; }
+
+.row-name { min-width: 0; display: grid; gap: 1px; }.row-name b {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-name i {
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 这一行的分是怎么来的，加起来正好是右边的总分 */
+.row-parts {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .9);
+}
+.row-parts:empty { display: none; }
+
+.row-votes { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; max-width: 430px; }
+
+.row-total {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--fg-2);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .9);
+}
+.row[data-win="1"] .row-total { color: var(--acid); }
+.row[data-neg="1"] .row-total { color: var(--fg-3); }
+
+/* 谁给了多少分：划掉的用虚线框，普通用户的用细框 */
+.vote-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(7, 8, 10, .55);
+  font-size: 12px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.vote-chip b { font-weight: 700; color: var(--fg-2); }
+.vote-chip[data-kind="fav"] { border-color: rgba(201, 247, 90, .42); color: var(--acid); }
+.vote-chip[data-kind="fav"] b { color: var(--fg); }
+.vote-chip[data-kind="veto"] { border-style: dashed; color: var(--fg-3); }
+.vote-chip[data-kind="veto"] b { color: var(--fg-3); }
+.vote-chip[data-kind="guest"] { border-color: rgba(255, 255, 255, .12); }
+
+/* ---------------- 大家的票 ---------------- */
+
+.ballot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 10px;
+}
+
+.ballot {
+  padding: 15px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  animation: row-in .5s var(--ease) both;
+  animation-delay: var(--d, 0s);
+}
+.ballot[data-me="1"] { border-color: rgba(201, 247, 90, .28); background: rgba(201, 247, 90, .035); }
+
+.ballot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.ballot-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ballot-tags {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.ballot-fav {
+  margin-bottom: 9px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.ballot-kind {
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.ballot-draws {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(201, 247, 90, .14);
+  color: var(--acid);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ballot-list { display: grid; gap: 7px; }
+.ballot-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--fg-2);
+}
+.ballot-list .b-rank { font-family: var(--mono); font-size: 12px; color: var(--fg-2); }
+.ballot-list .b-game { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ballot-list .b-weight {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ballot-list .b-weight[data-first="1"] { color: var(--acid); }
+
+.ballot-veto {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* 这个人有空的时段，连续半小时已经合并成区间 */
+.ballot-free {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.ballot-free[data-empty="1"] { opacity: .6; }
+
+/* ---------------- 窄屏 ---------------- */
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: 30px minmax(0, 1fr) 60px; padding: 14px 22px; }
+  .row-votes { display: none; }
+}
+
+@media (max-width: 640px) {
+  .topbar .seat-count { display: inline-flex; }
+  /* 手机上不再用绝对定位：.winner-body 也是定位元素，绝对定位会锚到它身上，
+     标签反而压在游戏名上。改成纵向排列，分数排在第一位。 */
+  .winner-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 18px 18px 22px;
+  }
+  .winner-label { position: static; }
+  .winner-score {
+    position: static;
+    order: -1;
+    align-self: flex-end;
+    padding-bottom: 0;
+  }
+  .winner-score b { font-size: 46px; }
+  .winner-name { margin: 2px 0 6px; }
+  .ballot-grid { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 26px minmax(0, 1fr) 54px; padding: 14px 14px; }
+  .row-name b { font-size: 17px; }
+}
