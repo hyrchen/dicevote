@@ -14,12 +14,11 @@ return [
     'db' => [
         'host'    => $env('GN_DB_HOST', '127.0.0.1'),
         'port'    => (int) $env('GN_DB_PORT', '3306'),
-        'name'    => $env('GN_DB_NAME', 'game_night'),
-        'user'    => $env('GN_DB_USER', 'root'),
+        'name'    => $env('GN_DB_NAME', 'dicevote'),
+        'user'    => $env('GN_DB_USER', 'dicevote'),
         'pass'    => $env('GN_DB_PASS', ''),
         'charset' => 'utf8mb4',
     ],
 
-    // 后台口令：登录 /admin 用，上线前务必改掉
-    'admin_token' => $env('GN_ADMIN_TOKEN', 'gn-admin-2026'),
+    'admin_token' => $env('GN_ADMIN_TOKEN', 'dicevote'),
 ];
