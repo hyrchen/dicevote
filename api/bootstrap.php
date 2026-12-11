@@ -122,24 +122,24 @@ function dicevote_favicon(): string
 
 /**
  * 主题引导：必须在 <head> 里、样式表之前同步执行。
- * 放到 ui.js 里就晚了——HTML 先按浅色画一遍，脚本跑完再翻成深色，
+ * 放到 ui.js 里就晚了——HTML 先按默认主题画一遍，脚本跑完再翻色，
  * 深色用户每次进页面都会闪一下白。
  *
  * 写两个属性：
  *   data-theme-mode  light / dark / auto，用户选的档位
  *   data-theme       light / dark，解析后的实际主题，CSS 只认它
- * 本地存储读不到（隐私模式、被禁用）就退回默认的浅色，不报错。
+ * 默认跟随系统（auto）；本地存储读不到（隐私模式、被禁用）时也走默认值，不报错。
  */
 function dicevote_theme_boot(): string
 {
     return <<<'JS'
 (function () {
   var MODES = ['light', 'dark', 'auto'];
-  var mode = 'light';
+  var mode = 'auto';
   try {
     var saved = localStorage.getItem('dicevote-theme');
     if (MODES.indexOf(saved) > -1) mode = saved;
-  } catch (e) { /* 读不到就用默认的浅色 */ }
+  } catch (e) { /* 读不到就用默认的跟随系统 */ }
 
   var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
   var dark = mode === 'dark' || (mode === 'auto' && !!mq && mq.matches);
