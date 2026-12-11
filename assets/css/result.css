@@ -52,6 +52,15 @@
   -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .96) 0%, rgba(0, 0, 0, .58) 46%, rgba(0, 0, 0, .1) 92%);
   pointer-events: none;
 }
+
+/* 浅色主题：卡片底是暖纸色、字是墨色，截图再压满就会把字埋掉。
+   只留右侧一点质感，左边完全让给文字。 */
+html[data-theme="light"] .winner-art {
+  opacity: .28;
+  filter: saturate(.85) brightness(1.05) blur(1px);
+  mask-image: linear-gradient(255deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .2) 34%, rgba(0, 0, 0, 0) 62%);
+  -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .2) 34%, rgba(0, 0, 0, 0) 62%);
+}
 .winner-body, .winner-score { position: relative; z-index: 1; }
 .winner-body { min-width: 0; }
 
@@ -134,13 +143,14 @@
 }
 
 /* ---------------- 排名行 ----------------
-   每一行底下都压着一张游戏截图，再盖一层深色渐变。所以这里的文字
-   永远是浅色、永远配深色描边——浅色主题下也不能翻成墨字。 */
+   每一行底下都压着一张游戏截图当质感。深色主题里字是浅色的；
+   浅色主题反过来——截图压到很淡，字用墨色，否则一整块深色压在浅页面上
+   又脏又跳，字也难读。两个主题各走一套，见下面的 html[data-theme]。 */
 
 .rows { border-top: 1px solid var(--line); }
 
 .row {
-  /* 行内局部重定义：这一行里所有 var(--fg*) 都落在「压在图上」那套值上 */
+  /* 默认（深色主题）压在图上：字浅、描边深 */
   --fg: var(--on-media);
   --fg-2: rgba(var(--on-media), .82);
   --fg-3: rgba(var(--on-media), .6);
@@ -150,7 +160,7 @@
   --lift-rgb: var(--media-line-rgb);
 
   /* color 是从 body 继承来的，已经算过一次；只改 --fg 不会让它重新解析，
-     所以这里必须显式再赋一次，浅色主题下才不会被墨字压到深色图上。 */
+     所以这里必须显式再赋一次。 */
   color: var(--fg);
 
   position: relative;
@@ -166,6 +176,17 @@
   animation: row-in .55s var(--ease) both;
   animation-delay: var(--d, 0s);
 }
+
+/* 浅色主题：截图退成淡底，字回到墨色，和整页基调一致 */
+html[data-theme="light"] .row {
+  --fg: var(--fg);
+  --fg-2: var(--fg-2);
+  --fg-3: var(--fg-3);
+  --line: rgba(var(--fg-rgb), .1);
+  --acid-text: var(--acid-text);
+  --lift-rgb: 15, 18, 24;
+}
+
 @keyframes row-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
@@ -186,6 +207,14 @@
   pointer-events: none;
   mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
   -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
+}
+
+/* 浅色主题下截图只留一点点影子，不能让深色图把整行压黑 */
+html[data-theme="light"] .row-bg,
+html[data-theme="light"] .row[data-win="1"] .row-bg {
+  opacity: .07;
+  filter: saturate(.6) blur(3px);
+  box-shadow: none;
 }
 
 .row[data-win="1"] .row-bg { opacity: .95; filter: saturate(1) brightness(.95) blur(1px); }
@@ -210,6 +239,16 @@
   background: linear-gradient(270deg, rgba(var(--scrim-rgb), .94) 0%, rgba(var(--scrim-rgb), .62) 44%, transparent 100%);
 }
 
+/* 浅色主题不需要这两层深色遮罩：字是墨色的，压黑反而更糊 */
+html[data-theme="light"] .row::before,
+html[data-theme="light"] .row::after { background: none; }
+
+/* 文字描边同理：浅色主题下是墨字配浅底，再描一圈黑只会糊成一团 */
+html[data-theme="light"] .row-rank,
+html[data-theme="light"] .row-name b,
+html[data-theme="light"] .row-parts,
+html[data-theme="light"] .row-total { text-shadow: none; }
+
 .row-rank {
   font-family: var(--mono);
   font-size: 13px;
@@ -218,7 +257,7 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
 }
-.row[data-win="1"] .row-rank { color: var(--acid); font-weight: 700; }
+.row[data-win="1"] .row-rank { color: var(--acid-text); font-weight: 700; }
 
 .row-name { min-width: 0; display: grid; gap: 1px; }.row-name b {
   font-size: 21px;
@@ -265,10 +304,12 @@
   color: var(--fg-2);
   text-shadow: 0 1px 6px rgba(0, 0, 0, .9);
 }
-.row[data-win="1"] .row-total { color: var(--acid); }
+.row[data-win="1"] .row-total { color: var(--acid-text); }
 .row[data-neg="1"] .row-total { color: var(--fg-3); }
 
-/* 谁给了多少分：划掉的用虚线框，普通用户的用细框 */
+/* 谁给了多少分：划掉的用虚线框，普通用户的用细框。
+   底色跟主题走（--lift-rgb）：深色主题往白里提，浅色主题往墨里压，
+   不能固定用深色，否则浅色页面上是一排黑药丸。 */
 .vote-chip {
   display: inline-flex;
   align-items: center;
@@ -276,7 +317,7 @@
   padding: 3px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(var(--scrim-rgb), .55);
+  background: rgba(var(--lift-rgb), .06);
   font-size: 12px;
   color: var(--fg-2);
   white-space: nowrap;
@@ -350,7 +391,8 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: rgba(var(--acid-rgb), .14);
-  color: var(--acid);
+  /* 浅色底上酸绿当文字色太浅（约 1.1:1），文字用 --acid-text */
+  color: var(--acid-text);
   font-family: var(--mono);
   font-size: 11px;
   white-space: nowrap;

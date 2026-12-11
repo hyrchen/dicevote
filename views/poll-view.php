@@ -84,10 +84,6 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
       <h2 class="view-title">划掉不想玩的</h2>
     </header>
 
-    <div class="exclude-meta">
-      <p class="counter"><b class="num" id="exCount">0</b>/ <span id="exMax">15</span> 已划掉</p>
-    </div>
-
     <div class="game-grid" id="gameGrid" role="group" aria-label="游戏清单"></div>
   </section>
 
@@ -125,7 +121,6 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 
     <header class="view-head">
       <h2 class="view-title">什么时间有空</h2>
-      <p class="view-note">一格半小时，比如 19:00–19:30。点一下选中，按住拖动可以连着选一片。只算受邀的人。</p>
     </header>
 
     <div class="tt-tools">

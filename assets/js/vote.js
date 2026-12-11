@@ -55,8 +55,6 @@
     els.joinLede = $('#joinLede');
 
     els.grid = $('#gameGrid');
-    els.exCount = $('#exCount');
-    els.exMax = $('#exMax');
     els.favGrid = $('#favGrid');
     els.favTitle = $('#favTitle');
 
@@ -508,10 +506,8 @@
 
   function renderExclude() {
     if (!els.grid.children.length) buildCards();
-    els.exMax.textContent = String(S.data.config.maxExclude);
     syncCards();
     applyPrices();
-    UI.countUp(els.exCount, S.excluded.length, 340);
   }
 
   /**
@@ -601,7 +597,6 @@
     }
 
     syncCards();
-    UI.countUp(els.exCount, S.excluded.length, 300);
     saveDraft();
     setDock(dockExclude());
   }
@@ -836,8 +831,9 @@
       S.spinning = false;
       API.setProgress('time');
       renderTopbar();
-      els.drawProgress.textContent = '抽到：' + S.drawn.map(function (id) { return S.games[id].zh; }).join('、');
-      els.drawAnnounce.textContent = els.drawProgress.textContent;
+      // 抽完不再把抽到的名字念一遍：卡面自己写着，这里只留过程进度
+      els.drawProgress.textContent = '';
+      els.drawAnnounce.textContent = '';
       setDock(dockDraw());
     }).catch(function (err) {
       S.spinning = false;
@@ -1500,9 +1496,9 @@
   }
 
   function dockDone() {
-    var round = S.data.round;
     return {
-      note: '已交 <b>' + round.submitted + '</b> / <b>' + round.joined + '</b> 票',
+      // 结果页不再念「已交 N / M 票」，只看结果
+      note: '',
       label: '改票',
       action: function () { go('exclude'); }
     };
