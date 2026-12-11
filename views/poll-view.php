@@ -10,9 +10,10 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07080A">
+<meta name="theme-color" id="themeColor" content="#F6F4EE">
 <title><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
+<script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css">
 <link rel="stylesheet" href="/assets/css/vote.css">
 <link rel="stylesheet" href="/assets/css/time.css">
@@ -29,6 +30,23 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
   </a>
   <div class="topbar-right">
     <span class="seat-count" id="seatCount"><i>已交</i><b class="num" id="seatSubmitted">0</b><span class="num">票</span></span>
+    <button class="theme-btn" type="button" id="themeToggle" aria-label="切换配色：浅色">
+      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+      </svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2z"/>
+      </svg>
+      <svg class="ico-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.4" y="3.6" width="19.2" height="13.4" rx="2.2"/>
+        <path d="M8.4 21h7.2M12 17v4"/>
+      </svg>
+      <span class="theme-btn-t"></span>
+    </button>
     <button class="user-pill" type="button" id="userPill" hidden>
       <span class="user-dot" aria-hidden="true"></span>
       <b id="userName"></b>
@@ -204,7 +222,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 </dialog>
 
 <noscript>
-  <p style="padding:24px;text-align:center;color:#A8AEB8">这个页面要开着 JavaScript 才能投票。</p>
+  <p style="padding:24px;text-align:center;color:var(--fg-2)">这个页面要开着 JavaScript 才能投票。</p>
 </noscript>
 
 <script>

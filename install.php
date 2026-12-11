@@ -74,9 +74,10 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07080A">
+<meta name="theme-color" id="themeColor" content="#F6F4EE">
 <title>安装自检 · 我们玩什么？</title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
+<script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css">
 <style>
   body { display: grid; place-items: center; padding: 40px 20px; }
@@ -88,11 +89,11 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
     border-bottom: 1px solid var(--line); }
   .dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
     font-size: 12px; margin-top: 3px; }
-  .ok .dot { background: rgba(201, 247, 90, .16); color: var(--acid); }
-  .no .dot { background: rgba(255, 92, 77, .16); color: #FF5C4D; }
+  .ok .dot { background: rgba(var(--acid-rgb), .16); color: var(--acid-text); }
+  .no .dot { background: rgba(var(--danger-bright-rgb), .16); color: var(--danger-fg); }
   .detail { color: var(--fg-2); font-size: 14px; word-break: break-all; }
   .actions { display: flex; gap: 12px; flex-wrap: wrap; }
-  code { padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .07); font-size: 14px; }
+  code { padding: 1px 6px; border-radius: 5px; background: rgba(var(--lift-rgb), .07); font-size: 14px; }
 </style>
 </head>
 <body>

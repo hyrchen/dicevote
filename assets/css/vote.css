@@ -65,13 +65,13 @@
 .field input:hover { border-color: var(--line-2); }
 .field input:focus {
   outline: none;
-  border-color: rgba(201, 247, 90, .55);
+  border-color: rgba(var(--acid-rgb), .55);
   background: var(--panel-2);
-  box-shadow: 0 0 0 3px rgba(201, 247, 90, .1);
+  box-shadow: 0 0 0 3px rgba(var(--acid-rgb), .1);
 }
 .field input[aria-invalid="true"] {
-  border-color: rgba(255, 107, 82, .6);
-  box-shadow: 0 0 0 3px rgba(255, 107, 82, .1);
+  border-color: rgba(var(--danger-bright-rgb), .6);
+  box-shadow: 0 0 0 3px rgba(var(--danger-bright-rgb), .1);
   animation: shake .32s var(--ease);
 }
 @keyframes shake {
@@ -154,7 +154,7 @@
   animation-delay: var(--i, 0s);
   transition: transform .26s var(--ease), border-color .22s, box-shadow .3s, background .22s;
 }
-.gcard:hover { transform: translateY(-5px); border-color: var(--line-2); box-shadow: 0 20px 44px rgba(0, 0, 0, .5); }
+.gcard:hover { transform: translateY(-5px); border-color: var(--line-2); box-shadow: var(--shadow-2); }
 .gcard:active { transform: translateY(-1px) scale(.985); }
 .gcard::after {
   content: "";
@@ -163,10 +163,10 @@
   z-index: 6;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 0 0 0 rgba(201, 247, 90, 0);
+  box-shadow: inset 0 0 0 0 rgba(var(--acid-rgb), 0);
   transition: box-shadow .3s var(--ease);
 }
-.gcard:hover::after { box-shadow: inset 0 0 0 1.5px rgba(201, 247, 90, .3); }
+.gcard:hover::after { box-shadow: inset 0 0 0 1.5px rgba(var(--acid-rgb), .3); }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(16px) scale(.95); }
   to   { opacity: 1; transform: none; }
@@ -177,7 +177,7 @@
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
-  background: #0A0C0F;
+  background: var(--scrim-deep);
   overflow: hidden;
   /* 变灰走过渡，不是一刀切；刀光扫过去的时候颜色正好褪完 */
   transition: filter .3s var(--ease);
@@ -217,22 +217,24 @@
   display: grid;
   place-items: center;
   background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px),
-    radial-gradient(120% 120% at 30% 10%, #1C2128, #0A0C0F 70%);
+    repeating-linear-gradient(45deg, rgba(var(--media-line-rgb), .035) 0 6px, transparent 6px 14px),
+    radial-gradient(120% 120% at 30% 10%, var(--fallback-a), var(--scrim-deep) 70%);
 }
 .gcard-fallback b {
   font-family: var(--mono);
   font-size: 26px;
   letter-spacing: .12em;
-  color: rgba(255, 255, 255, .22);
+  color: rgba(var(--media-line-rgb), .22);
 }
 
 .gcard-veil {
   position: absolute;
   inset: 0;
   z-index: 3;
-  background: linear-gradient(180deg, rgba(7, 8, 10, 0) 38%, rgba(7, 8, 10, .78) 100%);
+  background: linear-gradient(180deg, rgba(var(--scrim-rgb), 0) 38%, rgba(var(--scrim-rgb), .78) 100%);
 }
+/* 压在截图上的角标：底下是深色半透明底，所以文字固定用浅色，
+   不能跟着主题翻成墨字。 */
 .gcard-dim {
   position: absolute;
   top: 9px;
@@ -240,13 +242,13 @@
   z-index: 4;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(7, 8, 10, .62);
+  background: rgba(var(--scrim-rgb), .62);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   font-family: var(--mono);
   font-size: 13px;
   letter-spacing: .06em;
-  color: var(--fg-2);
+  color: rgba(var(--on-media), .78);
 }
 /* 价格是次要信息，用中性色。酸绿只留给分数、投票和主按钮 */
 /* 价格角标：照 Steam 商店的样子——折扣块、划掉的原价、现价
@@ -261,7 +263,7 @@
   gap: 7px;
   padding: 4px 9px 4px 4px;
   border-radius: 7px;
-  background: rgba(7, 8, 10, .78);
+  background: rgba(var(--scrim-rgb), .78);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   font-family: var(--mono);
@@ -282,7 +284,7 @@
 }
 
 .gcard-price .price-was {
-  color: var(--fg-3);
+  color: rgba(var(--on-media), .62);
   font-size: 11.5px;
   text-decoration: line-through;
   text-decoration-thickness: 1px;
@@ -290,7 +292,7 @@
 }
 
 .gcard-price .price-now {
-  color: var(--fg);
+  color: var(--on-media);
   font-weight: 700;
   letter-spacing: .01em;
   font-variant-numeric: tabular-nums;
@@ -330,7 +332,7 @@
   gap: 10px;
   margin-top: 7px;
   padding-top: 7px;
-  border-top: 1px solid rgba(255, 255, 255, .06);
+  border-top: 1px solid rgba(var(--lift-rgb), .06);
   font-family: var(--mono);
   font-size: 11px;
   line-height: 1.4;
@@ -346,12 +348,12 @@
   gap: 4px;
   margin-left: auto;
   padding: 1px 6px;
-  border: 1px solid rgba(214, 186, 120, .3);
+  border: 1px solid rgba(var(--gold-rgb), .3);
   border-radius: 4px;
-  background: rgba(214, 186, 120, .1);
+  background: rgba(var(--gold-rgb), .1);
 }
-.gcard-tga i { color: rgba(214, 186, 120, .85); letter-spacing: .04em; }
-.gcard-tga b { color: #E2CB95; font-weight: 700; }
+.gcard-tga i { color: rgba(var(--gold-rgb), .85); letter-spacing: .04em; }
+.gcard-tga b { color: var(--gold-fg); font-weight: 700; }
 .chip {
   padding: 2px 7px;
   border: 1px solid var(--line);
@@ -361,7 +363,7 @@
   color: var(--fg-2);
   white-space: nowrap;
 }
-.chip-lang { border-color: rgba(201, 247, 90, .24); color: var(--acid); }
+.chip-lang { border-color: rgba(var(--acid-rgb), .24); color: var(--acid-text); }
 
 /* ---------------- 划掉 ----------------
    盖住整张卡（不只截图那块），中间盖一个戳，卡片整体退成灰的。
@@ -388,8 +390,8 @@
   height: 2px;
   border-radius: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, #fff 16%, #fff 84%, transparent);
-  box-shadow: 0 0 10px 2px rgba(255, 255, 255, .9), 0 0 44px 14px rgba(201, 247, 90, .3);
+  background: linear-gradient(90deg, transparent, var(--slash) 16%, var(--slash) 84%, transparent);
+  box-shadow: 0 0 10px 2px rgba(var(--media-line-rgb), .9), 0 0 44px 14px rgba(var(--acid-rgb), .3);
 }
 
 /* 冲击环：从戳的位置扩出去 */
@@ -397,17 +399,17 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid rgba(244, 241, 233, .6);
+  border: 2px solid rgba(var(--on-media), .6);
   pointer-events: none;
 }
 
-/* 戳 */
+/* 戳：压在划掉的卡片上，用浅色描边配深色底，两种主题一致 */
 .gcard-kill span {
   padding: 8px 15px;
-  border: 2px solid rgba(244, 241, 233, .82);
+  border: 2px solid rgba(var(--on-media), .82);
   border-radius: 9px;
-  background: rgba(10, 11, 14, .72);
-  color: var(--fg);
+  background: rgba(var(--scrim-rgb), .72);
+  color: var(--on-media);
   font-size: 15px;
   font-weight: 800;
   letter-spacing: .18em;
@@ -416,7 +418,7 @@
   transition: opacity .12s linear, transform .16s var(--ease);
 }
 
-.gcard[aria-pressed="true"] { background: #0C0E11; border-color: rgba(255, 255, 255, .05); }
+.gcard[aria-pressed="true"] { background: var(--panel-3); border-color: rgba(var(--lift-rgb), .05); }
 .gcard[aria-pressed="true"] .gcard-media { filter: grayscale(1) brightness(.4) contrast(.92); }
 .gcard[aria-pressed="true"] .gcard-body { opacity: .34; filter: grayscale(1); }
 .gcard[aria-pressed="true"] .gcard-price { opacity: 0; }
@@ -452,14 +454,14 @@
   transition: border-color .2s, transform .16s var(--ease), background .2s;
 }
 .fav-tile:hover { border-color: var(--line-2); transform: translateY(-2px); }
-.fav-tile[aria-pressed="true"] { border-color: rgba(201, 247, 90, .6); background: rgba(201, 247, 90, .07); }
+.fav-tile[aria-pressed="true"] { border-color: rgba(var(--acid-rgb), .6); background: rgba(var(--acid-rgb), .07); }
 
 .fav-art {
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
   border-radius: 11px;
-  background: #0C0E12;
+  background: var(--panel-3);
   overflow: hidden;
 }
 .fav-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -467,10 +469,10 @@
   display: grid;
   place-items: center;
   height: 100%;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px);
+  background: repeating-linear-gradient(45deg, rgba(var(--media-line-rgb), .035) 0 6px, transparent 6px 14px);
   font-family: var(--mono);
   font-size: 17px;
-  color: rgba(255, 255, 255, .22);
+  color: rgba(var(--media-line-rgb), .22);
 }
 .fav-check {
   position: absolute;
@@ -481,7 +483,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(7, 8, 10, .66);
+  background: rgba(var(--scrim-rgb), .66);
   color: var(--fg-3);
   font-size: 14px;
   opacity: 0;
@@ -536,7 +538,7 @@
   aspect-ratio: 3 / 4;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0C0E12;
+  background: var(--panel-3);
   opacity: .55;
   overflow: hidden;
   transition: opacity .18s, transform .18s var(--ease), box-shadow .18s;
@@ -553,20 +555,20 @@
   display: grid;
   place-items: center;
   height: 100%;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .03) 0 5px, transparent 5px 12px);
+  background: repeating-linear-gradient(45deg, rgba(var(--media-line-rgb), .03) 0 5px, transparent 5px 12px);
   font-family: var(--mono);
   font-size: 11px;
-  color: rgba(255, 255, 255, .22);
+  color: rgba(var(--media-line-rgb), .22);
 }
 .wall-card.is-hot {
   z-index: 2;
   opacity: 1;
   border-color: var(--acid);
-  box-shadow: 0 0 0 2px rgba(201, 247, 90, .85), 0 14px 32px rgba(201, 247, 90, .28);
+  box-shadow: 0 0 0 2px rgba(var(--acid-rgb), .85), 0 14px 32px rgba(var(--acid-rgb), .28);
   transform: translateY(-4px) scale(1.05);
 }
 .wall-card.is-hot img { filter: saturate(1.05) brightness(.95); }
-.wall-card.is-locked { opacity: 1; border-color: rgba(201, 247, 90, .5); }
+.wall-card.is-locked { opacity: 1; border-color: rgba(var(--acid-rgb), .5); }
 .wall-card.is-locked img { filter: saturate(1) brightness(.8); }
 .wall-card.is-locked::after {
   content: attr(data-rank);
@@ -625,7 +627,7 @@
   inset: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: #0B0D10;
+  background: var(--scrim-deep);
   overflow: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -633,16 +635,26 @@
 .dc-back {
   display: grid;
   place-items: center;
-  background: repeating-linear-gradient(135deg, #16191F 0 10px, #101216 10px 20px);
+  background: repeating-linear-gradient(135deg, var(--stripe-a) 0 10px, var(--stripe-b) 10px 20px);
 }
 .dc-back span {
   font-family: var(--mono);
   font-size: 32px;
   letter-spacing: .1em;
-  color: rgba(255, 255, 255, .14);
+  color: rgba(var(--media-line-rgb), .14);
 }
 
+/* 卡正面压在游戏图上，再盖一层深色渐变：文字固定浅色，不跟主题翻 */
 .dc-front {
+  --fg: var(--on-media);
+  --fg-2: rgba(var(--on-media), .82);
+  --fg-3: rgba(var(--on-media), .6);
+  --acid: #C9F75A;
+  --acid-text: #C9F75A;
+
+  /* color 继承自 body 后不会再解析，这里要显式赋一次 */
+  color: var(--fg);
+
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -661,14 +673,14 @@
   display: grid;
   place-items: center;
   background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, .035) 0 6px, transparent 6px 14px),
-    radial-gradient(120% 120% at 30% 10%, #1C2128, #0A0C0F 70%);
+    repeating-linear-gradient(45deg, rgba(var(--media-line-rgb), .035) 0 6px, transparent 6px 14px),
+    radial-gradient(120% 120% at 30% 10%, var(--fallback-a), var(--scrim-deep) 70%);
 }
-.dc-art-fallback b { font-family: var(--mono); font-size: 32px; color: rgba(255, 255, 255, .2); }
+.dc-art-fallback b { font-family: var(--mono); font-size: 32px; color: rgba(var(--media-line-rgb), .2); }
 .dc-veil {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 8, 10, .06) 0%, rgba(7, 8, 10, .55) 52%, rgba(7, 8, 10, .92) 100%);
+  background: linear-gradient(180deg, rgba(var(--scrim-rgb), .06) 0%, rgba(var(--scrim-rgb), .55) 52%, rgba(var(--scrim-rgb), .92) 100%);
 }
 .dc-rank,
 .dc-name,
@@ -680,21 +692,21 @@
   left: 12px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(7, 8, 10, .62);
+  background: rgba(var(--scrim-rgb), .62);
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: .1em;
   color: var(--fg-2);
 }
-.draw-slot[data-rank="1"] .dc-rank { border: 1px solid rgba(201, 247, 90, .45); color: var(--acid); }
+.draw-slot[data-rank="1"] .dc-rank { border: 1px solid rgba(var(--acid-rgb), .45); color: var(--acid-text); }
 .dc-fav {
   position: absolute;
   top: 12px;
   right: 12px;
   padding: 3px 9px;
-  border: 1px solid rgba(201, 247, 90, .5);
+  border: 1px solid rgba(var(--acid-rgb), .5);
   border-radius: 999px;
-  background: rgba(201, 247, 90, .18);
+  background: rgba(var(--acid-rgb), .18);
   font-size: 11px;
   font-weight: 700;
   color: var(--acid);
@@ -718,8 +730,8 @@
   text-overflow: ellipsis;
 }
 .draw-slot[data-rank="1"] .dc-face {
-  border-color: rgba(201, 247, 90, .5);
-  box-shadow: 0 22px 54px rgba(201, 247, 90, .16);
+  border-color: rgba(var(--acid-rgb), .5);
+  box-shadow: 0 22px 54px rgba(var(--acid-rgb), .16);
 }
 .draw-slot[data-rank="2"] .dc-face,
 .draw-slot[data-rank="3"] .dc-face { opacity: .92; }
@@ -729,7 +741,7 @@
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(58% 58% at 50% 45%, rgba(201, 247, 90, .22), transparent 72%);
+  background: radial-gradient(58% 58% at 50% 45%, rgba(var(--acid-rgb), .22), transparent 72%);
 }
 .draw-flash[data-fire="1"] { animation: draw-flash .76s ease-out; }
 @keyframes draw-flash {
@@ -745,27 +757,19 @@
   padding: 0;
   border: 1px solid var(--line-2);
   border-radius: 20px;
-  background: #0F1115;
+  background: var(--panel-3);
   color: var(--fg);
   box-shadow: var(--shadow-2);
   overflow: visible;
 }
-.sheet::backdrop { background: rgba(4, 5, 6, .7); backdrop-filter: blur(3px); }
+.sheet::backdrop { background: var(--backdrop); backdrop-filter: blur(3px); }
 .sheet-form { display: grid; gap: 12px; padding: 22px; }
 .sheet-title { font-size: 21px; font-weight: 800; letter-spacing: -.025em; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
-/* 弹层开着时的提示条：挪进弹层里（弹层在 top layer，页面上的固定定位盖不过它）。
-   贴在弹层下沿，也就是刚点的那组按钮下面。 */
-.sheet .toast {
-  position: absolute;
-  top: 100%;
-  bottom: auto;
-  margin-top: 12px;
-  max-width: calc(100vw - 28px);
-  transform: translate(-50%, -8px);
-}
-.sheet .toast[data-show="1"] { transform: translate(-50%, 0); }
+/* 弹层开着时的提示条：ui.js 会把它挂进这个 <dialog>（弹层在 top layer，
+   页面上的固定定位盖不过它的遮罩）。position: fixed 仍按视口定位，
+   所以落点跟平时完全一样，这里不需要为弹层单独改位置。 */
 
 /* ---------------- 窄屏 ---------------- */
 

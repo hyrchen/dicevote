@@ -35,55 +35,21 @@
   }
 
   /**
-   * 全站统一的提示，永远出现在刚操作的那个按钮下面。
-   * 弹层打开时挪进弹层里：弹层在 top layer，页面上的固定定位元素永远盖不过它；
-   * 弹层关闭时挪回页面，不然提示会跟着弹层一起消失。
+   * 全站统一的提示，落点固定：视口水平居中、垂直压在中部靠下。
+   * 不再跟着触发它的按钮跑——贴在按钮下面会被底部操作栏和弹层遮住，
+   * 而且每次都要低头去找。
+   *
+   * 不被遮挡靠两条：
+   *   1. .toast 的 z-index 是 200，高于顶栏 40、底栏 45、纸屑 90；
+   *   2. 弹层打开时把提示条挂进那个 <dialog>。弹层在 top layer，
+   *      页面上的固定定位元素永远盖不过它的遮罩，只有挂进去才压得住。
+   *      挂进去之后 position: fixed 仍按视口定位，所以落点一点没变。
    */
   var toastTimer = 0;
-  var lastTrigger = null;
 
-  // 记下最近一次操作的按钮，提示就贴在它下面
-  function rememberTrigger(event) {
-    var node = event.target;
-    if (!node || !node.closest) return;
-    var hit = node.closest('button, a[href]');
-    if (hit) lastTrigger = hit;
-  }
-  document.addEventListener('pointerdown', rememberTrigger, true);
-  document.addEventListener('click', rememberTrigger, true);
-  document.addEventListener('submit', function (event) {
-    if (event.submitter) lastTrigger = event.submitter;
-  }, true);
-
-  /** 贴在触发它的按钮正下方；没有按钮可贴（页面刚打开就报错）就留在屏幕底边 */
-  function placeToast(node, dialog, anchor) {
-    node.style.top = '';
-    node.style.left = '';
-    node.style.bottom = '';
-
-    // 弹层里由 CSS 贴在弹层下沿
-    if (dialog) return;
-
-    var trigger = anchor || lastTrigger;
-    if (!trigger || !trigger.isConnected || trigger.offsetParent === null) return;
-
-    // 先量宽高再定位；top 和 bottom 不能同时有值，否则会被拉满
-    node.style.left = '0px';
-    node.style.bottom = 'auto';
-    var w = node.offsetWidth;
-    var h = node.offsetHeight;
-    var margin = 8;
-    var box = trigger.getBoundingClientRect();
-
-    var top = box.bottom + 10;
-    if (top + h > window.innerHeight - margin) {
-      top = Math.max(margin, window.innerHeight - h - margin);
-    }
-    var half = w / 2;
-    var center = Math.max(half + margin, Math.min(box.left + box.width / 2, window.innerWidth - half - margin));
-
-    node.style.top = Math.round(top) + 'px';
-    node.style.left = Math.round(center) + 'px';
+  /** 当前打开的弹层（没有就是 null） */
+  function openDialog() {
+    return document.querySelector('dialog[open]');
   }
 
   function toast(message, options) {
@@ -91,14 +57,15 @@
     if (!node) return;
 
     var opts = options || {};
-    var dialog = document.querySelector('dialog[open]');
+    var dialog = openDialog();
     var host = dialog || document.body;
+
+    // 挂到该在的地方：弹层开着进弹层，否则回 body
     if (node.parentNode !== host) host.appendChild(node);
 
     node.textContent = message;
     node.dataset.tone = opts.bad ? 'bad' : 'ok';
     node.dataset.show = '1';
-    placeToast(node, dialog, opts.anchor);
 
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
@@ -106,11 +73,11 @@
     }, opts.ms || 2800);
   }
 
+  // 弹层关掉之后提示条不能跟着消失，挪回页面里同一个落点
   document.addEventListener('close', function () {
     var node = $('#toast');
     if (!node || node.parentNode === document.body) return;
     document.body.appendChild(node);
-    placeToast(node, null, null);
   }, true);
 
   // 浏览器不允许页面在用户没碰过屏幕时震动，等第一次操作之后才放开
@@ -167,6 +134,85 @@
     return Promise.resolve();
   }
 
+  /* ---------------- 配色 ----------------
+     三档：浅色 / 深色 / 跟随系统，默认浅色。
+     实际主题由 head 里的引导脚本先定好（避免闪白），这里只负责点按钮换档。
+     存储用 localStorage：换页、刷新都记得住，两台设备互不干扰。 */
+
+  var THEME_KEY = 'dicevote-theme';
+  var THEME_MODES = ['light', 'dark', 'auto'];
+  var THEME_LABEL = { light: '浅色', dark: '深色', auto: '跟随系统' };
+
+  var systemDark = global.matchMedia
+    ? global.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function themeMode() {
+    var mode = document.documentElement.getAttribute('data-theme-mode');
+    return THEME_MODES.indexOf(mode) > -1 ? mode : 'light';
+  }
+
+  /** 把某一档落到 DOM 上：档位属性 + 解析后的实际主题 + 移动端地址栏配色 */
+  function applyTheme(mode) {
+    var root = document.documentElement;
+    var dark = mode === 'dark' || (mode === 'auto' && !!systemDark && systemDark.matches);
+
+    root.setAttribute('data-theme-mode', mode);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#07080A' : '#F6F4EE');
+
+    // 按钮的可读名要跟着换，不然读屏永远念「浅色」
+    var btn = $('#themeToggle');
+    if (btn) btn.setAttribute('aria-label', '切换配色：' + THEME_LABEL[mode]);
+  }
+
+  function setTheme(mode) {
+    if (THEME_MODES.indexOf(mode) === -1) mode = 'light';
+    try {
+      localStorage.setItem(THEME_KEY, mode);
+    } catch (e) { /* 存不了就算了，这一次照样生效 */ }
+    applyTheme(mode);
+  }
+
+  /** 点一下换下一档：浅色 → 深色 → 跟随系统 → 浅色 */
+  function nextTheme() {
+    var index = THEME_MODES.indexOf(themeMode());
+    var mode = THEME_MODES[(index + 1) % THEME_MODES.length];
+    setTheme(mode);
+    toast('配色：' + THEME_LABEL[mode]);
+  }
+
+  function bindTheme() {
+    var btn = $('#themeToggle');
+    if (btn) btn.addEventListener('click', nextTheme);
+
+    // 选了「跟随系统」之后，系统切换时页面要立刻跟上
+    if (systemDark) {
+      var onChange = function () {
+        if (themeMode() === 'auto') applyTheme('auto');
+      };
+      if (systemDark.addEventListener) systemDark.addEventListener('change', onChange);
+      else if (systemDark.addListener) systemDark.addListener(onChange);
+    }
+
+    // 别的标签页换了档位，这边也跟着换
+    global.addEventListener('storage', function (event) {
+      if (event.key !== THEME_KEY) return;
+      applyTheme(THEME_MODES.indexOf(event.newValue) > -1 ? event.newValue : 'light');
+    });
+
+    // 引导脚本已经把属性写好了，这里只补按钮的可读名
+    applyTheme(themeMode());
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindTheme);
+  } else {
+    bindTheme();
+  }
+
   /** 从某个元素中心撒一把纸屑；系统关了动态效果就不撒 */
   function burst(target, count) {
     if (reduced()) return;
@@ -175,7 +221,10 @@
       : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
     var cx = rect.left + rect.width / 2;
     var cy = rect.top + rect.height / 2;
-    var colors = ['#C9F75A', '#F4F1E9', '#9DBF45', '#D9E8A8'];
+    // 纸屑跟当前配色走：浅色底上撒暖白会看不见，换成深一档的绿和墨
+    var colors = themeMode() === 'dark'
+      ? ['#C9F75A', '#F4F1E9', '#9DBF45', '#D9E8A8']
+      : ['#C9F75A', '#8FA83A', '#4F6B10', '#B9DB63'];
     var total = count || 22;
 
     for (var i = 0; i < total; i++) {
@@ -212,6 +261,7 @@
   global.UI = {
     $: $, $$: $$, el: el, clear: clear,
     reduced: reduced, toast: toast, vibrate: vibrate,
-    countUp: countUp, replay: replay, copy: copy, burst: burst
+    countUp: countUp, replay: replay, copy: copy, burst: burst,
+    theme: { get: themeMode, set: setTheme, next: nextTheme }
   };
 })(window);
