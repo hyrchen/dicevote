@@ -120,6 +120,41 @@ function dicevote_favicon(): string
         . "%3C/svg%3E";
 }
 
+/**
+ * 主题引导：必须在 <head> 里、样式表之前同步执行。
+ * 放到 ui.js 里就晚了——HTML 先按浅色画一遍，脚本跑完再翻成深色，
+ * 深色用户每次进页面都会闪一下白。
+ *
+ * 写两个属性：
+ *   data-theme-mode  light / dark / auto，用户选的档位
+ *   data-theme       light / dark，解析后的实际主题，CSS 只认它
+ * 本地存储读不到（隐私模式、被禁用）就退回默认的浅色，不报错。
+ */
+function dicevote_theme_boot(): string
+{
+    return <<<'JS'
+(function () {
+  var MODES = ['light', 'dark', 'auto'];
+  var mode = 'light';
+  try {
+    var saved = localStorage.getItem('dicevote-theme');
+    if (MODES.indexOf(saved) > -1) mode = saved;
+  } catch (e) { /* 读不到就用默认的浅色 */ }
+
+  var mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  var dark = mode === 'dark' || (mode === 'auto' && !!mq && mq.matches);
+
+  var root = document.documentElement;
+  root.setAttribute('data-theme-mode', mode);
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+
+  // 移动端地址栏的配色跟着实际主题走
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#07080A' : '#F6F4EE');
+})();
+JS;
+}
+
 /** 页面标题：给了日期就是「2026年12月11日玩什么？」，否则是「我们玩什么？」 */
 function dicevote_title(string $date = ''): string
 {

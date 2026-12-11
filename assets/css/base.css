@@ -1,23 +1,71 @@
 /* ============================================================
    共用底座：变量、排版、顶栏、底栏、按钮、提示条
-   深墨底 + 暖白字 + 一道酸绿
+   浅色底 + 墨字 + 一道酸绿；深色反过来，墨底 + 暖白字。
+   两个属性分工：
+     html[data-theme]       解析后的实际主题，light / dark，CSS 只看它
+     html[data-theme-mode]  用户选的档位，light / dark / auto，只给按钮认图标
+   auto 由 ui.js 解析成实际的 light / dark 再写回 data-theme，所以
+   深色变量只有一份，不用为「跟随系统」再抄一遍媒体查询。
    ============================================================ */
 
+/* ---------------- 浅色（默认） ---------------- */
+
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg: #07080A;
-  --panel: #111318;
-  --panel-2: #171A20;
-  --line: rgba(255, 255, 255, .08);
-  --line-2: rgba(255, 255, 255, .18);
+  --bg: #F6F4EE;
+  --panel: #FFFFFF;
+  --panel-2: #FAF8F2;
+  --panel-3: #FFFFFF;
 
-  --fg: #F4F1E9;
-  --fg-2: #A8AEB8;
-  --fg-3: #8E949E;
+  --line: rgba(23, 26, 32, .11);
+  --line-2: rgba(23, 26, 32, .2);
+
+  --fg: #14161A;
+  --fg-rgb: 20, 22, 26;
+  --fg-2: #4E545E;
+  --fg-3: #767D88;
 
   --acid: #C9F75A;
   --acid-ink: #0A0C08;
+  --acid-rgb: 201, 247, 90;
+  /* 浅色底上直接写 var(--acid) 太浅，读不清；文字用的酸绿单独给一支 */
+  --acid-text: #47630D;
+
+  /* 叠在截图上的文字两种主题都是浅色，不跟着翻 */
+  --on-media: #F4F1E9;
+  --scrim-rgb: 7, 8, 10;
+
+  /* 媒体块（截图底、卡背、刀光）永远按深色做，两种主题共用 */
+  --scrim-deep: #0A0C0F;
+  --stripe-a: #16191F;
+  --stripe-b: #101216;
+  --fallback-a: #1C2128;
+  --slash: #fff;
+  /* 压在深色媒体块上的细纹和描边：两种主题都得是白系 */
+  --media-line-rgb: 255, 255, 255;
+
+  /* 面板上的轻微浮起：深色主题往白里提，浅色主题往墨里压 */
+  --lift-rgb: 15, 18, 24;
+
+  --topbar-bg: rgba(246, 244, 238, .84);
+  --dock-fade-1: rgba(246, 244, 238, .97);
+  --dock-fade-2: rgba(246, 244, 238, .84);
+  --dock-fade-3: rgba(246, 244, 238, 0);
+  --toast-bg: rgba(255, 255, 255, .97);
+  --backdrop: rgba(23, 26, 32, .38);
+
+  --danger-fg: #A33F2E;
+  --danger-fg-2: #8A2F21;
+  --danger-rgb: 176, 74, 60;
+  --danger-bright-rgb: 214, 78, 62;
+  --gold-rgb: 158, 122, 32;
+  --gold-fg: #7A5E12;
+  --cool-rgb: 96, 140, 255;
+
+  /* 第一名卡片：浅色是暖纸渐变，深色是原来的墨绿渐变 */
+  --winner-a: #EEF3DE;
+  --winner-b: #FFFFFF;
 
   --r-sm: 10px;
   --r-md: 14px;
@@ -26,8 +74,8 @@
 
   --ease: cubic-bezier(.22, 1, .36, 1);
 
-  --shadow-1: 0 2px 10px rgba(0, 0, 0, .28);
-  --shadow-2: 0 20px 48px rgba(0, 0, 0, .48);
+  --shadow-1: 0 2px 10px rgba(23, 26, 32, .08);
+  --shadow-2: 0 20px 48px rgba(23, 26, 32, .16);
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
           "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
@@ -35,6 +83,63 @@
           "Liberation Mono", monospace;
 
   --pad: clamp(18px, 4vw, 40px);
+}
+
+/* ---------------- 深色 ---------------- */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #07080A;
+  --panel: #111318;
+  --panel-2: #171A20;
+  --panel-3: #0F1115;
+
+  --line: rgba(255, 255, 255, .08);
+  --line-2: rgba(255, 255, 255, .18);
+
+  --fg: #F4F1E9;
+  --fg-rgb: 244, 241, 233;
+  --fg-2: #A8AEB8;
+  --fg-3: #8E949E;
+
+  --acid: #C9F75A;
+  --acid-ink: #0A0C08;
+  --acid-rgb: 201, 247, 90;
+  --acid-text: #C9F75A;
+
+  --on-media: #F4F1E9;
+  --scrim-rgb: 7, 8, 10;
+
+  --scrim-deep: #0A0C0F;
+  --stripe-a: #16191F;
+  --stripe-b: #101216;
+  --fallback-a: #1C2128;
+  --slash: #fff;
+  --media-line-rgb: 255, 255, 255;
+
+  --lift-rgb: 255, 255, 255;
+
+  --topbar-bg: rgba(7, 8, 10, .74);
+  --dock-fade-1: rgba(7, 8, 10, .97);
+  --dock-fade-2: rgba(7, 8, 10, .82);
+  --dock-fade-3: rgba(7, 8, 10, 0);
+  --toast-bg: rgba(23, 26, 32, .96);
+  --backdrop: rgba(4, 5, 6, .7);
+
+  --danger-fg: #E8B4AC;
+  --danger-fg-2: #F5CEC7;
+  --danger-rgb: 198, 86, 72;
+  --danger-bright-rgb: 255, 107, 82;
+  --gold-rgb: 214, 186, 120;
+  --gold-fg: #E2CB95;
+  --cool-rgb: 96, 140, 255;
+
+  --winner-a: #151912;
+  --winner-b: #0B0D10;
+
+  --shadow-1: 0 2px 10px rgba(0, 0, 0, .28);
+  --shadow-2: 0 20px 48px rgba(0, 0, 0, .48);
 }
 
 * { box-sizing: border-box; }
@@ -64,8 +169,8 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(900px 520px at 12% -8%, rgba(201, 247, 90, .075), transparent 62%),
-    radial-gradient(760px 420px at 92% -4%, rgba(96, 140, 255, .055), transparent 66%);
+    radial-gradient(900px 520px at 12% -8%, rgba(var(--acid-rgb), .075), transparent 62%),
+    radial-gradient(760px 420px at 92% -4%, rgba(var(--cool-rgb), .055), transparent 66%);
 }
 body::after {
   content: "";
@@ -75,8 +180,8 @@ body::after {
   pointer-events: none;
   opacity: .5;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, .022) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, .022) 1px, transparent 1px);
+    linear-gradient(to right, rgba(var(--fg-rgb), .022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--fg-rgb), .022) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 62%);
@@ -137,7 +242,7 @@ a { color: inherit; }
   height: 66px;
   padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
-  background: rgba(7, 8, 10, .74);
+  background: var(--topbar-bg);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
@@ -163,12 +268,12 @@ a { color: inherit; }
     radial-gradient(circle at 50% 50%, var(--acid-ink) 0 2px, transparent 2.5px),
     radial-gradient(circle at 73% 73%, var(--acid-ink) 0 2px, transparent 2.5px),
     var(--acid);
-  box-shadow: 0 0 0 1px rgba(201, 247, 90, .35), 0 0 22px rgba(201, 247, 90, .28);
+  box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .35), 0 0 22px rgba(var(--acid-rgb), .28);
   animation: mark-breathe 6s ease-in-out infinite;
 }
 @keyframes mark-breathe {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(201, 247, 90, .35), 0 0 18px rgba(201, 247, 90, .2); }
-  50%      { box-shadow: 0 0 0 1px rgba(201, 247, 90, .5), 0 0 30px rgba(201, 247, 90, .4); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .35), 0 0 18px rgba(var(--acid-rgb), .2); }
+  50%      { box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .5), 0 0 30px rgba(var(--acid-rgb), .4); }
 }
 
 .brand-word { min-width: 0; line-height: 1.15; }
@@ -207,13 +312,13 @@ a { color: inherit; }
   padding: 7px 14px 7px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, .03);
+  background: rgba(var(--lift-rgb), .03);
   color: var(--fg);
   font-size: 14px;
   cursor: pointer;
   transition: border-color .2s, background .2s;
 }
-.user-pill:hover { border-color: rgba(201, 247, 90, .5); background: rgba(201, 247, 90, .07); }
+.user-pill:hover { border-color: rgba(var(--acid-rgb), .5); background: rgba(var(--acid-rgb), .07); }
 .user-pill b {
   font-weight: 700;
   letter-spacing: -.01em;
@@ -227,17 +332,56 @@ a { color: inherit; }
   height: 8px;
   border-radius: 50%;
   background: var(--acid);
-  box-shadow: 0 0 8px rgba(201, 247, 90, .7);
+  box-shadow: 0 0 8px rgba(var(--acid-rgb), .7);
 }
 .user-edit {
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
+  background: rgba(var(--lift-rgb), .08);
   font-size: 11px;
   letter-spacing: .04em;
   color: var(--fg-2);
 }
+
+/* ---------------- 主题切换 ----------------
+   右上角一个按钮，点一下换一档：浅色 → 深色 → 跟随系统。
+   图标和文字都跟着 data-theme-mode 走，所以不用 JS 改 DOM。 */
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 38px;
+  padding: 0 13px 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(var(--lift-rgb), .03);
+  color: var(--fg-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .2s, background .2s, color .2s, transform .16s var(--ease);
+}
+.theme-btn:hover { border-color: var(--line-2); background: rgba(var(--lift-rgb), .07); color: var(--fg); }
+.theme-btn:active { transform: scale(.96); }
+.theme-btn svg { flex: none; width: 16px; height: 16px; }
+.theme-btn-t { white-space: nowrap; }
+
+/* 三档各显示自己的图标：三个都在 DOM 里，只让当前档位那个出现 */
+.theme-btn .ico-sun,
+.theme-btn .ico-moon,
+.theme-btn .ico-auto { display: none; }
+html[data-theme-mode="light"] .theme-btn .ico-sun,
+html[data-theme-mode="dark"] .theme-btn .ico-moon,
+html[data-theme-mode="auto"] .theme-btn .ico-auto { display: block; }
+
+/* 文字也一样，靠 data-theme-mode 选，省得 JS 维护一份文案 */
+.theme-btn-t::before { content: "浅色"; }
+html[data-theme-mode="dark"] .theme-btn-t::before { content: "深色"; }
+html[data-theme-mode="auto"] .theme-btn-t::before { content: "跟随系统"; }
 
 /* ---------------- 主容器 ---------------- */
 
@@ -350,17 +494,17 @@ body[data-public="1"] .rail { display: none; }
 .btn-primary {
   background: var(--acid);
   color: var(--acid-ink);
-  box-shadow: 0 8px 26px rgba(201, 247, 90, .14);
+  box-shadow: 0 8px 26px rgba(var(--acid-rgb), .14);
 }
-.btn-primary:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(201, 247, 90, .24); }
-.btn-primary:active:not(:disabled) { box-shadow: 0 4px 14px rgba(201, 247, 90, .18); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(var(--acid-rgb), .24); }
+.btn-primary:active:not(:disabled) { box-shadow: 0 4px 14px rgba(var(--acid-rgb), .18); }
 
 .btn-quiet { color: var(--fg-2); }
-.btn-quiet:hover:not(:disabled) { color: var(--fg); background: rgba(255, 255, 255, .05); }
+.btn-quiet:hover:not(:disabled) { color: var(--fg); background: rgba(var(--lift-rgb), .05); }
 
 /* 破坏性操作（停票、清空重投）：只换字色，形状和尺寸跟其它按钮一样 */
-.btn-danger { color: #E8B4AC; }
-.btn-danger:hover:not(:disabled) { color: #F5CEC7; background: rgba(198, 86, 72, .12); }
+.btn-danger { color: var(--danger-fg); }
+.btn-danger:hover:not(:disabled) { color: var(--danger-fg-2); background: rgba(var(--danger-rgb), .12); }
 
 .btn-ico {
   font-family: var(--mono);
@@ -379,7 +523,7 @@ body[data-public="1"] .rail { display: none; }
   z-index: 45;
   /* 按钮下面留一条给提示条，提示出现时按钮不用动 */
   padding: 18px var(--pad) calc(64px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(7, 8, 10, .97) 34%, rgba(7, 8, 10, .82) 68%, rgba(7, 8, 10, 0));
+  background: linear-gradient(to top, var(--dock-fade-1) 34%, var(--dock-fade-2) 68%, var(--dock-fade-3));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -407,20 +551,28 @@ body[data-public="1"] .rail { display: none; }
 .dock-back-t { font-size: 14px; }
 
 /* ---------------- 提示条 ----------------
-   全站所有提示都走这里，一律贴在刚操作的那个按钮下面（位置由 ui.js 算）。
-   弹层打开时 ui.js 会把它挪进弹层，贴在弹层下沿，不会被遮罩盖住。 */
+   全站所有提示只有一个落点：视口水平居中、垂直压在中部靠下，位置不随触发它的
+   按钮变。以前是贴在按钮下面，会被底部操作栏和弹层遮住，也让人老得低头找。
+   为了任何情况下都不被盖住：
+     · 用 <body> 的直接子元素，没有祖先的 transform / filter 会把它困住；
+     · z-index 抬到 200，高于顶栏(40)、底栏(45)、纸屑(90)；
+     · 弹层打开时由 ui.js 把它挂进那个 <dialog>——弹层在 top layer，
+       页面上的固定定位元素永远盖不过它的遮罩。挂进去之后 position: fixed
+       仍然按视口定位，所以落点一点没变。 */
 
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  z-index: 80;
+  top: 72%;
+  bottom: auto;
+  z-index: 200;
   width: max-content;
   max-width: min(92vw, 480px);
+  margin: 0;
   padding: 10px 18px;
   border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: rgba(23, 26, 32, .96);
+  background: var(--toast-bg);
   box-shadow: var(--shadow-2);
   font-size: 14px;
   line-height: 1.5;
@@ -428,11 +580,11 @@ body[data-public="1"] .rail { display: none; }
   text-align: center;
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 8px);
+  transform: translate(-50%, 10px);
   transition: opacity .24s var(--ease), transform .3s var(--ease);
 }
 .toast[data-show="1"] { opacity: 1; transform: translate(-50%, 0); }
-.toast[data-tone="bad"] { border-color: rgba(232, 180, 172, .4); color: #F0C4BC; }
+.toast[data-tone="bad"] { border-color: rgba(var(--danger-rgb), .45); color: var(--danger-fg); }
 
 /* ---------------- 纸屑 ---------------- */
 
@@ -466,6 +618,9 @@ body[data-public="1"] .rail { display: none; }
   .seat-count { display: none; }
   .user-pill { max-width: 52vw; padding: 6px 10px; font-size: 13px; }
   .user-edit { display: none; }
+  /* 窄屏顶栏放不下图标 + 文字，只留图标（aria-label 里仍有完整说明） */
+  .theme-btn { height: 34px; padding: 0 9px; }
+  .theme-btn-t { display: none; }
   .rail { gap: 4px; }
   .rail-step { font-size: 11px; }
   .dock-inner { gap: 12px; }

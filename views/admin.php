@@ -21,14 +21,16 @@ $loggedIn = dicevote_admin_cookie_ok();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07080A">
+<meta name="theme-color" id="themeColor" content="#F6F4EE">
 <title>后台 · 我们玩什么？</title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
+<script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css">
 <style>
   body { background: var(--bg); color: var(--fg); font-family: var(--font); margin: 0; }
   .wrap { max-width: 940px; margin: 0 auto; padding: 32px 22px 90px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+  .head-actions { display: flex; align-items: center; gap: 10px; }
   .head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 
   .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
@@ -46,7 +48,7 @@ $loggedIn = dicevote_admin_cookie_ok();
 
   .login { max-width: 420px; margin: 14vh auto 0; }
   .hint { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--fg-3); }
-  code { padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, .07); font-family: var(--mono); font-size: 12px; }
+  code { padding: 1px 5px; border-radius: 4px; background: rgba(var(--lift-rgb), .07); font-family: var(--mono); font-size: 12px; }
 
   .poll { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); }
   .poll + .poll { margin-top: 12px; }
@@ -60,7 +62,7 @@ $loggedIn = dicevote_admin_cookie_ok();
   .link-token { display: none; flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .link input {
     flex: 1; min-width: 0; height: 52px; padding: 0 12px; border: 1px solid var(--line);
-    border-radius: 12px; background: #0C0E12; color: var(--fg-2); font-family: var(--mono); font-size: 12px;
+    border-radius: 12px; background: var(--panel); color: var(--fg-2); font-family: var(--mono); font-size: 12px;
   }
 
   .poll-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -76,14 +78,14 @@ $loggedIn = dicevote_admin_cookie_ok();
     padding: 0;
     border: 1px solid var(--line-2);
     border-radius: 18px;
-    background: #0F1115;
+    background: var(--panel-3);
     color: var(--fg);
     box-shadow: var(--shadow-2);
     overflow: hidden;
   }
   .players-sheet:not([open]) { display: none; }
   .players-sheet:focus, .players-sheet:focus-visible { outline: none; }
-  .players-sheet::backdrop { background: rgba(4, 5, 6, .7); }
+  .players-sheet::backdrop { background: var(--backdrop); }
 
   .players-top {
     display: flex;
@@ -102,7 +104,7 @@ $loggedIn = dicevote_admin_cookie_ok();
   .players-head { margin: 14px 0 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--fg-3); }
   .players-head:first-child { margin-top: 2px; }
   .players-empty { margin: 14px 0; font-size: 13px; color: var(--fg-3); }
-  .player { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+  .player { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
   .player:last-child { border-bottom: 0; }
   .player-seat { flex: none; width: 28px; font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
   .player-name { flex: 0 0 auto; max-width: 7em; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -143,11 +145,11 @@ $loggedIn = dicevote_admin_cookie_ok();
     padding: 0;
     border: 1px solid var(--line-2);
     border-radius: 18px;
-    background: #0F1115;
+    background: var(--panel-3);
     color: var(--fg);
     box-shadow: var(--shadow-2);
   }
-  .confirm::backdrop { background: rgba(4, 5, 6, .7); }
+  .confirm::backdrop { background: var(--backdrop); }
   /* 焦点落在弹层自身是为了不框住某个按钮，所以弹层自己也不画焦点环 */
   .confirm:focus,
   .confirm:focus-visible { outline: none; }
@@ -167,7 +169,26 @@ $loggedIn = dicevote_admin_cookie_ok();
 <div class="wrap">
   <div class="head">
     <h1>后台</h1>
-    <button class="btn btn-quiet" type="button" id="logout" hidden>退出</button>
+    <div class="head-actions">
+      <button class="theme-btn" type="button" id="themeToggle" aria-label="切换配色：浅色">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+        </svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2z"/>
+        </svg>
+        <svg class="ico-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.4" y="3.6" width="19.2" height="13.4" rx="2.2"/>
+          <path d="M8.4 21h7.2M12 17v4"/>
+        </svg>
+        <span class="theme-btn-t"></span>
+      </button>
+      <button class="btn btn-quiet" type="button" id="logout" hidden>退出</button>
+    </div>
   </div>
 
   <div class="card login" id="loginCard"<?php echo $loggedIn ? ' hidden' : ''; ?>>

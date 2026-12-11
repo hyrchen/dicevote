@@ -24,14 +24,14 @@
   padding: 4px 10px;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .06);
+  background: rgba(var(--lift-rgb), .06);
   color: var(--fg-2);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: background .2s, color .2s;
 }
-.tt-scope:hover { background: rgba(255, 255, 255, .12); color: var(--fg); }
+.tt-scope:hover { background: rgba(var(--lift-rgb), .12); color: var(--fg); }
 
 .tt {
   display: grid;
@@ -96,8 +96,8 @@
   font-weight: 700;
 }
 .tt-result .tt-cell[data-state="part"] {
-  background: rgba(198, 86, 72, .38);
-  border-color: rgba(198, 86, 72, .55);
+  background: rgba(var(--danger-rgb), .38);
+  border-color: rgba(var(--danger-rgb), .55);
   color: var(--fg);
 }
 .tt-result .tt-cell[data-state="none"],
@@ -124,15 +124,15 @@
 }
 .tt-legend .lg:first-child { margin-left: 0; }
 .lg-full { background: var(--acid); }
-.lg-part { background: rgba(198, 86, 72, .5); }
+.lg-part { background: rgba(var(--danger-rgb), .5); }
 
 /* 结果页先给结论，再给格子 */
 .time-summary {
   margin: 14px 0 4px;
   padding: 12px 16px;
-  border: 1px solid rgba(201, 247, 90, .25);
+  border: 1px solid rgba(var(--acid-rgb), .25);
   border-radius: 12px;
-  background: rgba(201, 247, 90, .06);
+  background: rgba(var(--acid-rgb), .06);
   font-size: 15px;
   line-height: 1.6;
   color: var(--fg);
