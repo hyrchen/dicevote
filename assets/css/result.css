@@ -169,9 +169,9 @@ html[data-theme="light"] .winner-card::before {
 .row {
   /* 默认（深色主题）压在图上：字浅、描边深 */
   --fg: var(--on-media);
-  --fg-2: rgba(var(--on-media), .82);
-  --fg-3: rgba(var(--on-media), .6);
-  --line: rgba(var(--on-media), .12);
+  --fg-2: rgba(var(--on-media-rgb), .82);
+  --fg-3: rgba(var(--on-media-rgb), .6);
+  --line: rgba(var(--on-media-rgb), .12);
   --acid-text: #C9F75A;
   /* 行内还有压在深色底上的小标签，它们的「提亮」也要走白色系 */
   --lift-rgb: var(--media-line-rgb);

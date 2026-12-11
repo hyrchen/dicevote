@@ -36,6 +36,7 @@
 
   /* 叠在截图上的文字两种主题都是浅色，不跟着翻 */
   --on-media: #F4F1E9;
+  --on-media-rgb: 244, 241, 233;
   --scrim-rgb: 7, 8, 10;
 
   /* 媒体块（截图底、卡背、刀光）永远按深色做，两种主题共用 */
@@ -112,6 +113,7 @@ html[data-theme="dark"] {
   --acid-text: #C9F75A;
 
   --on-media: #F4F1E9;
+  --on-media-rgb: 244, 241, 233;
   --scrim-rgb: 7, 8, 10;
 
   --scrim-deep: #0A0C0F;

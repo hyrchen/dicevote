@@ -28,7 +28,11 @@
 
 ## 📸 截图预览
 
+划掉不想玩的，已排除的卡片会整张压暗并盖一个戳：
+
 ![投票页](./assets/screenshots/vote.png)
+
+结果页把第一名、时间表和排名放在一起，每个人的票也能逐条展开：
 
 ![结果页](./assets/screenshots/result.png)
 

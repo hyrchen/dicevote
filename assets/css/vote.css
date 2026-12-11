@@ -248,7 +248,7 @@
   font-family: var(--mono);
   font-size: 13px;
   letter-spacing: .06em;
-  color: rgba(var(--on-media), .78);
+  color: rgba(var(--on-media-rgb), .78);
 }
 /* 价格是次要信息，用中性色。酸绿只留给分数、投票和主按钮 */
 /* 价格角标：照 Steam 商店的样子——折扣块、划掉的原价、现价
@@ -284,10 +284,18 @@
 }
 
 .gcard-price .price-was {
-  color: rgba(var(--on-media), .62);
-  font-size: 11.5px;
+  /* 原价是「划掉」的次要信息，但必须看得见。
+     角标底色是深色半透明，压在深色截图上几乎等于没有底，
+     光靠调不透明度仍然会糊掉——所以给它一块自己的浅色底，
+     再配深色字，跟现价拉开层次又不至于消失。 */
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(var(--on-media-rgb), .16);
+  color: rgba(var(--on-media-rgb), .92);
+  font-size: 12px;
   text-decoration: line-through;
   text-decoration-thickness: 1px;
+  text-decoration-color: rgba(var(--on-media-rgb), .7);
   font-variant-numeric: tabular-nums;
 }
 
@@ -341,19 +349,34 @@
 .gcard-rating i { font-style: normal; color: var(--fg-3); }
 .gcard-rating b { font-weight: 700; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 
-/* TGA 是奖项，给一点点金棕，跟评分的灰分开 */
-.gcard-tga {
+/* 奖项是荣誉，用金棕跟评分的灰分开。
+   一个游戏可能同时挂着 TGA 和金摇杆，所以是一组，允许换行。
+   金棕只是点缀，字仍然要读得清：年份用最亮的 --gold-fg。 */
+.gcard-awards { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+
+.gcard-award {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  margin-left: auto;
   padding: 1px 6px;
   border: 1px solid rgba(var(--gold-rgb), .3);
   border-radius: 4px;
   background: rgba(var(--gold-rgb), .1);
+  white-space: nowrap;
 }
-.gcard-tga i { color: rgba(var(--gold-rgb), .85); letter-spacing: .04em; }
-.gcard-tga b { color: var(--gold-fg); font-weight: 700; }
+.gcard-award i { color: rgba(var(--gold-rgb), .95); letter-spacing: .04em; }
+.gcard-award b { color: var(--gold-fg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gcard-award em { font-style: normal; color: var(--gold-fg); }
+
+/* 提名不算获奖，弱一档，免得跟真正拿奖的看起来一样 */
+.gcard-award:not(.is-won) {
+  border-style: dashed;
+  background: transparent;
+}
+.gcard-award:not(.is-won) i,
+.gcard-award:not(.is-won) b,
+.gcard-award:not(.is-won) em { color: var(--fg-3); }
+
 .chip {
   padding: 2px 7px;
   border: 1px solid var(--line);
@@ -399,14 +422,14 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid rgba(var(--on-media), .6);
+  border: 2px solid rgba(var(--on-media-rgb), .6);
   pointer-events: none;
 }
 
 /* 戳：压在划掉的卡片上，用浅色描边配深色底，两种主题一致 */
 .gcard-kill span {
   padding: 8px 15px;
-  border: 2px solid rgba(var(--on-media), .82);
+  border: 2px solid rgba(var(--on-media-rgb), .82);
   border-radius: 9px;
   background: rgba(var(--scrim-rgb), .72);
   color: var(--on-media);
@@ -647,8 +670,8 @@
 /* 卡正面压在游戏图上，再盖一层深色渐变：文字固定浅色，不跟主题翻 */
 .dc-front {
   --fg: var(--on-media);
-  --fg-2: rgba(var(--on-media), .82);
-  --fg-3: rgba(var(--on-media), .6);
+  --fg-2: rgba(var(--on-media-rgb), .82);
+  --fg-3: rgba(var(--on-media-rgb), .6);
   --acid: #C9F75A;
   --acid-text: #C9F75A;
 

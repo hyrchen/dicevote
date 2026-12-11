@@ -424,13 +424,32 @@
     return row.childElementCount ? row : null;
   }
 
-  /** TGA 是奖项不是分数，单独一行小字，挂在评分下面 */
-  function buildTga(game) {
-    if (!game.tga) return null;
-    return el('span', { class: 'gcard-tga', title: game.tga.full }, [
-      el('i', { text: 'TGA' }),
-      el('b', { text: game.tga.short })
-    ]);
+  /**
+   * 奖项是荣誉不是分数，单独一行小字，挂在评分下面。
+   * 一个游戏可能同时有多个奖（TGA 和金摇杆各算一个），按年份从新到旧排。
+   * 每条都带年份，否则「最佳多人」这种看不出是哪一届。
+   */
+  var AWARD_BODY = { tga: 'TGA', joystick: '金摇杆' };
+
+  function buildAwards(game) {
+    if (!game.awards || !game.awards.length) return null;
+
+    var sorted = game.awards.slice().sort(function (a, b) { return b.year - a.year; });
+    var box = el('span', { class: 'gcard-awards' });
+
+    sorted.forEach(function (award) {
+      var body = AWARD_BODY[award.body] || award.body;
+      box.appendChild(el('span', {
+        class: 'gcard-award' + (award.won ? ' is-won' : ''),
+        title: award.full || ''
+      }, [
+        el('i', { text: body }),
+        el('b', { text: String(award.year) }),
+        el('em', { text: award.short })
+      ]));
+    });
+
+    return box;
   }
 
   function buildCards() {
@@ -469,8 +488,8 @@
       ];
       var rating = buildRating(game);
       if (rating) {
-        var tga = buildTga(game);
-        if (tga) rating.appendChild(tga);
+        var awards = buildAwards(game);
+        if (awards) rating.appendChild(awards);
         body.push(rating);
       }
 
