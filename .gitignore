@@ -1,0 +1,13 @@
+# 部署配置里的数据库口令和后台口令，不要提交
+api/config.local.php
+
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# 本地临时文件
+*.log
+*.tmp
