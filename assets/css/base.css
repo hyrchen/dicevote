@@ -14,6 +14,7 @@
   color-scheme: light;
 
   --bg: #F6F4EE;
+  --bg-rgb: 246, 244, 238;
   --panel: #FFFFFF;
   --panel-2: #FAF8F2;
   --panel-3: #FFFFFF;
@@ -92,6 +93,7 @@ html[data-theme="dark"] {
   color-scheme: dark;
 
   --bg: #07080A;
+  --bg-rgb: 7, 8, 10;
   --panel: #111318;
   --panel-2: #171A20;
   --panel-3: #0F1115;

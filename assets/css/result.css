@@ -53,15 +53,32 @@
   pointer-events: none;
 }
 
-/* 浅色主题：卡片底是暖纸色、字是墨色，截图再压满就会把字埋掉。
-   只留右侧一点质感，左边完全让给文字。 */
+/* 浅色主题：卡片底是暖纸色、字是墨色。图要能看清是哪个游戏，
+   所以右侧留给图，左侧压一层同色浅罩把字托出来。
+   实现上不用伪元素盖在 .winner-art 里（它自带 mask-image，会把子层一起裁掉），
+   而是在 .winner-card 上用 ::before 做遮罩：图片 0、遮罩 1、文字 2。 */
 html[data-theme="light"] .winner-art {
-  opacity: .28;
-  filter: saturate(.85) brightness(1.05) blur(1px);
-  mask-image: linear-gradient(255deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .2) 34%, rgba(0, 0, 0, 0) 62%);
-  -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .2) 34%, rgba(0, 0, 0, 0) 62%);
+  opacity: .85;
+  filter: saturate(.98) blur(.3px);
+  mask-image: linear-gradient(255deg, rgba(0, 0, 0, .98) 0%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, 0) 76%);
+  -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .98) 0%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, 0) 76%);
 }
-.winner-body, .winner-score { position: relative; z-index: 1; }
+
+html[data-theme="light"] .winner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* 图片 0、这层 1、文字 2：夹在中间，既压住图又不挡字 */
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .88) 30%,
+    rgba(var(--bg-rgb), .34) 52%,
+    transparent 72%);
+}
+/* 文字要浮在遮罩之上（深色主题没有遮罩，这个层级不影响观感） */
+.winner-body, .winner-score { position: relative; z-index: 2; }
 .winner-body { min-width: 0; }
 
 .winner-label {
@@ -191,7 +208,9 @@ html[data-theme="light"] .row {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-.row > *:not(.row-bg) { position: relative; z-index: 1; }
+/* 图 0、遮罩 1、文字 2。文字必须比遮罩高一层：::before / ::after 作为伪元素
+   排在子元素之后绘制，同层级时会把内容盖住。 */
+.row > *:not(.row-bg) { position: relative; z-index: 2; }
 
 /* 每行的游戏截图：当质感用，别压到看不清是什么游戏。
    左边压一层渐变保证游戏名清楚，右边留亮，分数有暗底托着。 */
@@ -209,11 +228,12 @@ html[data-theme="light"] .row {
   -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
 }
 
-/* 浅色主题下截图只留一点点影子，不能让深色图把整行压黑 */
+/* 浅色主题：截图要看得清是哪个游戏，但又不能把墨字埋掉。
+   办法是图留够可见度，再在文字那一侧盖一层浅色罩（见下面的 ::before/::after）。 */
 html[data-theme="light"] .row-bg,
 html[data-theme="light"] .row[data-win="1"] .row-bg {
-  opacity: .07;
-  filter: saturate(.6) blur(3px);
+  opacity: .62;
+  filter: saturate(.92) blur(1px);
   box-shadow: none;
 }
 
@@ -239,9 +259,21 @@ html[data-theme="light"] .row[data-win="1"] .row-bg {
   background: linear-gradient(270deg, rgba(var(--scrim-rgb), .94) 0%, rgba(var(--scrim-rgb), .62) 44%, transparent 100%);
 }
 
-/* 浅色主题不需要这两层深色遮罩：字是墨色的，压黑反而更糊 */
-html[data-theme="light"] .row::before,
-html[data-theme="light"] .row::after { background: none; }
+/* 浅色主题：图保留可见度，所以这两层要反过来——用浅色罩给墨字托底，
+   左边压白保证游戏名清楚，右边压白保证分数清楚，中间让图透出来。 */
+html[data-theme="light"] .row::before {
+  background: linear-gradient(90deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .82) 40%,
+    rgba(var(--bg-rgb), .34) 66%,
+    rgba(var(--bg-rgb), 0) 100%);
+}
+html[data-theme="light"] .row::after {
+  background: linear-gradient(270deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .8) 40%,
+    transparent 100%);
+}
 
 /* 文字描边同理：浅色主题下是墨字配浅底，再描一圈黑只会糊成一团 */
 html[data-theme="light"] .row-rank,
