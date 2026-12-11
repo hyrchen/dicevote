@@ -14,6 +14,7 @@
   color-scheme: light;
 
   --bg: #F6F4EE;
+  --bg-rgb: 246, 244, 238;
   --panel: #FFFFFF;
   --panel-2: #FAF8F2;
   --panel-3: #FFFFFF;
@@ -24,7 +25,8 @@
   --fg: #14161A;
   --fg-rgb: 20, 22, 26;
   --fg-2: #4E545E;
-  --fg-3: #767D88;
+  /* 浅色底上的三级文字要够深：原先 #767D88 只有 3.8:1，小字读不清 */
+  --fg-3: #666C77;
 
   --acid: #C9F75A;
   --acid-ink: #0A0C08;
@@ -91,6 +93,7 @@ html[data-theme="dark"] {
   color-scheme: dark;
 
   --bg: #07080A;
+  --bg-rgb: 7, 8, 10;
   --panel: #111318;
   --panel-2: #171A20;
   --panel-3: #0F1115;
@@ -530,7 +533,6 @@ body[data-public="1"] .rail { display: none; }
 .dock-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 18px;
   max-width: 1080px;
   margin: 0 auto;
@@ -546,7 +548,10 @@ body[data-public="1"] .rail { display: none; }
 }
 .dock-note b { color: var(--fg); font-variant-numeric: tabular-nums; }
 .dock-note:empty { display: none; }
-.dock-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+/* 按钮永远靠右：margin-left:auto 让按钮组吃掉整行剩余空间。
+   不能把这个 auto 放在 .dock-note 上——备注为空时它是 display:none，
+   margin 跟着一起失效，按钮就滑到左边去了。 */
+.dock-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 .dock-back { gap: 6px; }
 .dock-back-t { font-size: 14px; }
 
@@ -633,5 +638,4 @@ body[data-public="1"] .rail { display: none; }
   /* 窄屏三个按钮就把一行占满了，说明文字换到自己一行，别被挤成一个字 */
   .dock-inner { flex-wrap: wrap; gap: 8px; }
   .dock-note { flex: 1 1 100%; white-space: normal; }
-  .dock-actions { margin-left: auto; }
 }

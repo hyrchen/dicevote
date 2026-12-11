@@ -65,9 +65,13 @@ $loggedIn = dicevote_admin_cookie_ok();
     border-radius: 12px; background: var(--panel); color: var(--fg-2); font-family: var(--mono); font-size: 12px;
   }
 
-  .poll-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  /* 这一排按钮贴着卡片左边起头：整组左移抵消第一个按钮的内边距，
+     而不是把第一个按钮的 padding-left 清零——那样 hover 背景圆会缺一块，
+     看着像光斑跑偏。 */
+  .poll-actions {
+    display: flex; gap: 8px; margin-top: 12px; margin-left: -10px; flex-wrap: wrap;
+  }
   .poll-actions .btn { padding: 0 10px; }
-  .poll-actions .btn:first-child { padding-left: 0; }
 
   /* 投票人：单独的弹层，不动列表布局 */
   .players-sheet {

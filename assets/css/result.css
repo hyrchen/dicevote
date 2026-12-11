@@ -52,7 +52,33 @@
   -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .96) 0%, rgba(0, 0, 0, .58) 46%, rgba(0, 0, 0, .1) 92%);
   pointer-events: none;
 }
-.winner-body, .winner-score { position: relative; z-index: 1; }
+
+/* 浅色主题：卡片底是暖纸色、字是墨色。图要能看清是哪个游戏，
+   所以右侧留给图，左侧压一层同色浅罩把字托出来。
+   实现上不用伪元素盖在 .winner-art 里（它自带 mask-image，会把子层一起裁掉），
+   而是在 .winner-card 上用 ::before 做遮罩：图片 0、遮罩 1、文字 2。 */
+html[data-theme="light"] .winner-art {
+  opacity: .85;
+  filter: saturate(.98) blur(.3px);
+  mask-image: linear-gradient(255deg, rgba(0, 0, 0, .98) 0%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, 0) 76%);
+  -webkit-mask-image: linear-gradient(255deg, rgba(0, 0, 0, .98) 0%, rgba(0, 0, 0, .62) 42%, rgba(0, 0, 0, 0) 76%);
+}
+
+html[data-theme="light"] .winner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* 图片 0、这层 1、文字 2：夹在中间，既压住图又不挡字 */
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(100deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .88) 30%,
+    rgba(var(--bg-rgb), .34) 52%,
+    transparent 72%);
+}
+/* 文字要浮在遮罩之上（深色主题没有遮罩，这个层级不影响观感） */
+.winner-body, .winner-score { position: relative; z-index: 2; }
 .winner-body { min-width: 0; }
 
 .winner-label {
@@ -134,13 +160,14 @@
 }
 
 /* ---------------- 排名行 ----------------
-   每一行底下都压着一张游戏截图，再盖一层深色渐变。所以这里的文字
-   永远是浅色、永远配深色描边——浅色主题下也不能翻成墨字。 */
+   每一行底下都压着一张游戏截图当质感。深色主题里字是浅色的；
+   浅色主题反过来——截图压到很淡，字用墨色，否则一整块深色压在浅页面上
+   又脏又跳，字也难读。两个主题各走一套，见下面的 html[data-theme]。 */
 
 .rows { border-top: 1px solid var(--line); }
 
 .row {
-  /* 行内局部重定义：这一行里所有 var(--fg*) 都落在「压在图上」那套值上 */
+  /* 默认（深色主题）压在图上：字浅、描边深 */
   --fg: var(--on-media);
   --fg-2: rgba(var(--on-media), .82);
   --fg-3: rgba(var(--on-media), .6);
@@ -150,7 +177,7 @@
   --lift-rgb: var(--media-line-rgb);
 
   /* color 是从 body 继承来的，已经算过一次；只改 --fg 不会让它重新解析，
-     所以这里必须显式再赋一次，浅色主题下才不会被墨字压到深色图上。 */
+     所以这里必须显式再赋一次。 */
   color: var(--fg);
 
   position: relative;
@@ -166,11 +193,24 @@
   animation: row-in .55s var(--ease) both;
   animation-delay: var(--d, 0s);
 }
+
+/* 浅色主题：截图退成淡底，字回到墨色，和整页基调一致 */
+html[data-theme="light"] .row {
+  --fg: var(--fg);
+  --fg-2: var(--fg-2);
+  --fg-3: var(--fg-3);
+  --line: rgba(var(--fg-rgb), .1);
+  --acid-text: var(--acid-text);
+  --lift-rgb: 15, 18, 24;
+}
+
 @keyframes row-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-.row > *:not(.row-bg) { position: relative; z-index: 1; }
+/* 图 0、遮罩 1、文字 2。文字必须比遮罩高一层：::before / ::after 作为伪元素
+   排在子元素之后绘制，同层级时会把内容盖住。 */
+.row > *:not(.row-bg) { position: relative; z-index: 2; }
 
 /* 每行的游戏截图：当质感用，别压到看不清是什么游戏。
    左边压一层渐变保证游戏名清楚，右边留亮，分数有暗底托着。 */
@@ -186,6 +226,15 @@
   pointer-events: none;
   mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
   -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .3) 0%, rgba(0, 0, 0, .55) 26%, rgba(0, 0, 0, .92) 62%, rgba(0, 0, 0, 1) 100%);
+}
+
+/* 浅色主题：截图要看得清是哪个游戏，但又不能把墨字埋掉。
+   办法是图留够可见度，再在文字那一侧盖一层浅色罩（见下面的 ::before/::after）。 */
+html[data-theme="light"] .row-bg,
+html[data-theme="light"] .row[data-win="1"] .row-bg {
+  opacity: .62;
+  filter: saturate(.92) blur(1px);
+  box-shadow: none;
 }
 
 .row[data-win="1"] .row-bg { opacity: .95; filter: saturate(1) brightness(.95) blur(1px); }
@@ -210,6 +259,28 @@
   background: linear-gradient(270deg, rgba(var(--scrim-rgb), .94) 0%, rgba(var(--scrim-rgb), .62) 44%, transparent 100%);
 }
 
+/* 浅色主题：图保留可见度，所以这两层要反过来——用浅色罩给墨字托底，
+   左边压白保证游戏名清楚，右边压白保证分数清楚，中间让图透出来。 */
+html[data-theme="light"] .row::before {
+  background: linear-gradient(90deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .82) 40%,
+    rgba(var(--bg-rgb), .34) 66%,
+    rgba(var(--bg-rgb), 0) 100%);
+}
+html[data-theme="light"] .row::after {
+  background: linear-gradient(270deg,
+    rgba(var(--bg-rgb), .97) 0%,
+    rgba(var(--bg-rgb), .8) 40%,
+    transparent 100%);
+}
+
+/* 文字描边同理：浅色主题下是墨字配浅底，再描一圈黑只会糊成一团 */
+html[data-theme="light"] .row-rank,
+html[data-theme="light"] .row-name b,
+html[data-theme="light"] .row-parts,
+html[data-theme="light"] .row-total { text-shadow: none; }
+
 .row-rank {
   font-family: var(--mono);
   font-size: 13px;
@@ -218,7 +289,7 @@
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 4px rgba(0, 0, 0, .9);
 }
-.row[data-win="1"] .row-rank { color: var(--acid); font-weight: 700; }
+.row[data-win="1"] .row-rank { color: var(--acid-text); font-weight: 700; }
 
 .row-name { min-width: 0; display: grid; gap: 1px; }.row-name b {
   font-size: 21px;
@@ -265,10 +336,12 @@
   color: var(--fg-2);
   text-shadow: 0 1px 6px rgba(0, 0, 0, .9);
 }
-.row[data-win="1"] .row-total { color: var(--acid); }
+.row[data-win="1"] .row-total { color: var(--acid-text); }
 .row[data-neg="1"] .row-total { color: var(--fg-3); }
 
-/* 谁给了多少分：划掉的用虚线框，普通用户的用细框 */
+/* 谁给了多少分：划掉的用虚线框，普通用户的用细框。
+   底色跟主题走（--lift-rgb）：深色主题往白里提，浅色主题往墨里压，
+   不能固定用深色，否则浅色页面上是一排黑药丸。 */
 .vote-chip {
   display: inline-flex;
   align-items: center;
@@ -276,7 +349,7 @@
   padding: 3px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(var(--scrim-rgb), .55);
+  background: rgba(var(--lift-rgb), .06);
   font-size: 12px;
   color: var(--fg-2);
   white-space: nowrap;
@@ -350,7 +423,8 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: rgba(var(--acid-rgb), .14);
-  color: var(--acid);
+  /* 浅色底上酸绿当文字色太浅（约 1.1:1），文字用 --acid-text */
+  color: var(--acid-text);
   font-family: var(--mono);
   font-size: 11px;
   white-space: nowrap;
