@@ -1,9 +1,17 @@
 <?php
-/** 一天内按类型区分场次，票种由链接决定。 */
+/** 一天内按类型区分场次，每场领票时按成员身份确定票种。 */
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/price_lib.php';
 require_once __DIR__ . '/scoring.php';
+require_once __DIR__ . '/member_lib.php';
+
+function dv_query(PDO $db, string $sql, array $params): PDOStatement
+{
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+    return $stmt;
+}
 
 const DICEVOTE_KIND_INVITE = 'invite';
 const DICEVOTE_KIND_GUEST = 'guest';
@@ -11,7 +19,7 @@ const DICEVOTE_KIND_GUEST = 'guest';
 /* ---------------- 投票 ---------------- */
 
 const DICEVOTE_TYPES = ['both' => '游戏和时间', 'game' => '游戏投票', 'time' => '时间投票'];
-const DICEVOTE_ROUTE = '#^/p/(\d{4}-\d{2}-\d{2})/(both|game|time)(?:/((?:inv|gst)-[a-z0-9]+))?/?$#';
+const DICEVOTE_ROUTE = '#^/p/(\d{4}-\d{2}-\d{2})/(both|game|time)/?$#';
 
 const DICEVOTE_QUESTIONS = ['time' => '几点玩？', 'game' => '玩什么？', 'both' => '玩什么？几点玩？'];
 
@@ -56,11 +64,10 @@ function dicevote_poll_create(PDO $pdo, string $date, string $type, array $body)
             dicevote_fail('BAD_GAMES', '请至少选择三个不同且已启用的游戏。');
         }
     }
-    $stmt = $pdo->prepare('INSERT INTO rounds (poll_date, type, title, game_ids, invite_token, guest_token)
-                           VALUES (?, ?, ?, ?, ?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO rounds (poll_date, type, title, game_ids)
+                           VALUES (?, ?, ?, ?)');
     try {
-        $stmt->execute([$date, $type, $title, json_encode($ids), 'inv-' . bin2hex(random_bytes(9)),
-            $type === 'time' ? null : 'gst-' . bin2hex(random_bytes(9))]);
+        $stmt->execute([$date, $type, $title, json_encode($ids)]);
     } catch (PDOException $e) {
         if (($e->errorInfo[1] ?? 0) != 1062) throw $e;
         dicevote_fail('POLL_EXISTS', $date . ' 已有同类型投票。', 409);
@@ -90,32 +97,6 @@ function dicevote_poll_players(PDO $pdo, int $pollId): array
     return $stmt->fetchAll();
 }
 
-/** 链接里的令牌决定票种；对不上就是围观 */
-function dicevote_token_kind(array $poll, string $token): ?string
-{
-    if ($token === '') {
-        return null;
-    }
-    if (hash_equals((string) $poll['invite_token'], $token)) {
-        return DICEVOTE_KIND_INVITE;
-    }
-    if (hash_equals((string) $poll['guest_token'], $token)) {
-        return DICEVOTE_KIND_GUEST;
-    }
-    return null;
-}
-
-/**
- * 链接里的令牌。
- * 页面地址里它是路径的一段：/p/2026-12-12/both/inv-xxxx/
- * 接口请求没有这一段，用 ?t= 传。
- */
-function dicevote_request_token(): string
-{
-    $t = $_GET['t'] ?? '';
-    return is_string($t) ? trim($t) : '';
-}
-
 /** 只读接口显式传 read，其他接口默认要求开启。 */
 function dicevote_require_poll(PDO $pdo, string $operation = 'write'): array
 {
@@ -132,22 +113,34 @@ function dicevote_require_poll(PDO $pdo, string $operation = 'write'): array
     return $poll;
 }
 
-function dicevote_find_player(PDO $pdo, int $pollId, string $token): ?array
+// 成员票只能凭已验证的会话读取；游客令牌永远不能访问成员票。
+function dicevote_find_player(PDO $pdo, int $pollId): ?array
 {
-    if (strlen($token) !== 32) {
-        return null;
+    $account = dv_account($pdo);
+    if ($account) {
+        return dv_query($pdo,'SELECT * FROM players WHERE round_id=? AND member_id=?',[$pollId,$account['id']])->fetch() ?: null;
     }
-    $stmt = $pdo->prepare('SELECT * FROM players WHERE round_id = ? AND token = ? LIMIT 1');
-    $stmt->execute([$pollId, $token]);
-    $row = $stmt->fetch();
-    return $row ?: null;
+    $token = dicevote_token();
+    if (strlen($token)!==32) return null;
+    return dv_query($pdo,'SELECT * FROM players WHERE round_id=? AND member_id IS NULL AND token=?',[$pollId,$token])->fetch() ?: null;
+}
+
+// 防止另一标签页切换账号后，旧表单覆盖新账号的票。
+function dv_check_writer(?array $account): void
+{
+    if (($_SERVER['HTTP_X_DICEVOTE_MEMBER'] ?? '') !== ($account['code'] ?? 'guest')) {
+        dicevote_fail('ACCOUNT_CHANGED','当前身份已变化，请刷新页面。',409);
+    }
 }
 
 function dicevote_require_player(PDO $pdo, array $poll): array
 {
-    $player = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
-    if (!$player) {
-        dicevote_fail('NOT_JOINED', '先填个名字。', 401);
+    $account = dv_account($pdo);
+    dv_check_writer($account);
+    $player = dicevote_find_player($pdo, (int)$poll['id']);
+    if (!$player) dicevote_fail('NOT_JOINED', '请先填写本场昵称。', 401);
+    if ($player['kind'] === 'invite' && ($account['role'] ?? '') !== 'core') {
+        dicevote_fail('ROLE_CHANGED','本场核心票已转为只读。',403);
     }
     return $player;
 }
@@ -517,8 +510,10 @@ function dicevote_tally(array $players, array $games, array $rules): array
 /* ---------------- 状态快照 ---------------- */
 
 /** 投票页和结果页共用的一份数据 */
-function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
+function dicevote_state(PDO $pdo, array $poll, ?array $me): array
 {
+    $account = dv_account($pdo);
+    $kind = ($account['role'] ?? null) === 'core' ? 'invite' : 'guest';
     $players = dicevote_poll_players($pdo, (int) $poll['id']);
     $games = dicevote_games($pdo, dicevote_decode_list($poll['game_ids']));
     $availability = dicevote_availability($players);
@@ -555,6 +550,9 @@ function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
 
     return [
         'ok'     => true,
+        'account' => $account,
+        'cores' => !$me && !$account && $poll['status'] === 'open'
+            ? $pdo->query("SELECT code,name FROM members WHERE enabled=1 AND role='core' ORDER BY id")->fetchAll() : [],
         'round'  => [
             'date'      => (string) $poll['poll_date'],
             'type'      => $poll['type'],

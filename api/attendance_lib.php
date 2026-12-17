@@ -2,13 +2,6 @@
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/attendance_identity.php';
 
-function dv_query(PDO $db, string $sql, array $params): PDOStatement
-{
-    $stmt = $db->prepare($sql);
-    $stmt->execute($params);
-    return $stmt;
-}
-
 function dv_session(PDO $db, int $round): ?array
 {
     $s = dv_query($db, 'SELECT * FROM attendance_sessions WHERE round_id=? ORDER BY id DESC LIMIT 1', [$round])->fetch();

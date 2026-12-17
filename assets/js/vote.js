@@ -115,7 +115,8 @@
   }
 
   function canVote() {
-    if (!S.data || !API.hasLink || S.data.round.status !== 'open') return false;
+    if (!S.data || S.data.round.status !== 'open') return false;
+    if (isInvited() && S.data.round.kind !== 'invite') return false;
     var kind = S.data.me ? S.data.me.kind : S.data.round.kind;
     return kind === 'invite' || (kind === 'guest' && S.data.round.type !== 'time');
   }
@@ -131,6 +132,8 @@
   }
 
   function decideView() {
+    if (location.hash === '#result' || location.hash === '#attendance') return 'done';
+    if (!S.data.me && S.data.round.status === 'open') return 'join';
     if (!canVote()) return 'done';
     var me = S.data.me;
     if (!me) return 'join';
@@ -181,6 +184,7 @@
   }
 
   function applyState(data) {
+    API.identify(data.account);
     S.data = data;
     S.games = {};
     data.games.forEach(function (game) { S.games[game.id] = game; });
@@ -208,9 +212,9 @@
     var parts = [];
     if (round.submitted) parts.push('已有 ' + round.submitted + ' 票');
 
-    // 还没领票时 me 是空的，身份要看链接里的令牌
+
     if (round.type === 'time') {
-      parts.push('领完票至少选一个有空的时段');
+      parts.push(round.kind === 'invite' ? '至少选一个有空的时段' : '仅核心成员可以填写时间');
     } else if (round.kind === 'invite' && round.type === 'game') {
       parts.push('领完票要挑心头好、抽签');
     } else if (round.kind === 'invite') {
@@ -266,7 +270,7 @@
 
   function go(view, first) {
     var previousView = S.view;
-    if (!canVote()) view = 'done';
+    if (!canVote() && view !== 'join') view = 'done';
     else if (S.data.me) API.setProgress(view);
     if (view === 'time' && S.free.some(function (key) { return key < '18:00'; })) S.timeScope = 'all';
     if (!first && S.view === view) {
@@ -365,9 +369,10 @@
   function renderTopbar() {
     var round = S.data.round;
     UI.countUp(els.seatSubmitted, round.submitted, 300);
-    els.seatCount.title = '受邀 ' + round.invite + ' 人，普通 ' + round.guest + ' 人';
+    els.seatCount.title = '核心成员 ' + round.invite + ' 人，普通 ' + round.guest + ' 人';
 
     var writable = canVote();
+    $('#returnJoin').hidden = !!S.data.me || round.status !== 'open';
     document.body.dataset.public = writable ? '0' : '1';
     var note = $('#readOnlyNote');
     note.hidden = writable;
@@ -382,6 +387,13 @@
   /* ---------------- 领票 ---------------- */
 
   function bindJoin() {
+    $('#registerMember').onclick = function () { window.DiceMembers.open('register'); };
+    $('#switchMember').onclick = function () { window.DiceMembers.open('login'); };
+    $('#seeResult').onclick = function () { go('done'); };
+    $('#returnJoin').onclick = function () {
+      history.replaceState(null, '', location.pathname);
+      go('join');
+    };
     els.joinForm.addEventListener('submit', function (event) {
       event.preventDefault();
       if (!canVote() || els.joinBtn.disabled) return;
@@ -407,13 +419,32 @@
         UI.toast(err.message || '没拿到票，再试一次。', { bad: true });
       }).then(function () {
         els.joinBtn.disabled = false;
-        els.joinBtn.textContent = '领票';
+        els.joinBtn.textContent = '开始填写';
       });
     });
   }
 
   function renderJoin() {
-    els.joinName.value = '';
+    var account = S.data.account;
+    var core = S.data.round.kind === 'invite';
+    var onlyTime = S.data.round.type === 'time';
+    els.joinForm.hidden = !canVote();
+    els.joinName.value = account ? account.last_name || account.name : '';
+    els.joinBtn.textContent = '开始填写';
+    $('#accountHeading').textContent = account ? account.name + (core ? ' · 核心成员' : ' · 普通成员') : '选择你的身份';
+    $('#switchMember').hidden = !account;
+    $('#switchMember').textContent = '切换账号';
+    $('#registerMember').hidden = !!account;
+    $('#nicknameLabel').textContent = account && account.last_name ? '本场昵称 · 上次用的是「' + account.last_name + '」' : '本场昵称';
+    $('#accountHint').textContent = account ? (onlyTime && !core ? '普通成员可以查看结果。' : '昵称仅用于本场，不会改变账号名或历史记录。') :
+      (onlyTime ? '选择核心成员并验证 PIN，或直接查看结果。' : '选择核心成员并验证 PIN，或直接填写昵称以普通身份参与。');
+    var list = $('#coreOptions');
+    clear(list);
+    if (!account) (S.data.cores || []).forEach(function (person) {
+      var b = el('button', {type:'button', 'class':'poll-person', text:person.name});
+      b.onclick = function () { window.DiceMembers.open('choose',person.code); };
+      list.appendChild(b);
+    });
     renderJoinLede();
   }
 
@@ -1671,6 +1702,7 @@
     API.state().then(function (data) {
       // 延迟返回的轮询不能覆盖刚保存的票，也不能打断切换步骤或抽签。
       if (before !== S.data || view !== S.view || S.busy || S.spinning || els.joinBtn.disabled) return;
+      if ((before.account && before.account.code) !== (data.account && data.account.code)) return location.reload();
       var changed = before.round.status !== data.round.status || before.round.kind !== data.round.kind ||
         (before.me && before.me.seat) !== (data.me && data.me.seat);
       if (changed) {

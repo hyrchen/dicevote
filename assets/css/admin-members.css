@@ -1,0 +1,25 @@
+#memberPanel .card-head { align-items: center; margin-bottom: 16px; }
+#memberPanel h2 { margin: 0; }
+#memberCount { display: block; margin-top: 5px; font-weight: 400; }
+#memberPanel .member-filters { grid-template-columns: minmax(0,1fr) minmax(108px, 22%); }
+#memberStatus { margin-bottom: 12px; }
+.member-row { display: grid; grid-template-columns: minmax(0, 1fr) 6em 7em 6em 225px; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.member-row .hint { margin: 4px 0 0; }
+.member-row .member-tools { display: flex; justify-content: flex-start; flex-wrap: wrap; }
+.member-tools .btn { padding-inline: 9px; height: 40px; font-size: 14px; }
+.member-off, #memberError { color: var(--danger-fg); }
+#memberError:not(:empty) { font-size: 14px; margin-top: 12px; }
+#memberDialog { max-width: 480px; }
+#memberTitle, #memberHint, .confirm-text { overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .member-row { grid-template-columns: minmax(0,1fr) auto auto; gap: 6px 12px; }
+  .member-person { grid-column: 1 / -1; }
+  .member-tools { grid-column: 1 / -1; }
+  .member-row .member-tools { justify-content: flex-start; margin-left: -9px; }
+}
+@media (max-width: 420px) {
+  #panel .tabs { gap: 4px; justify-content: space-between; flex-wrap: wrap; }
+  #panel .tabs button { padding-inline: 2px; font-size: 14px; }
+  #addMember { padding-inline: 12px; font-size: 14px; }
+  #memberPanel .member-filters { grid-template-columns: minmax(0, 1fr); }
+}

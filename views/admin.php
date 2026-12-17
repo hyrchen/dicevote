@@ -29,6 +29,7 @@ $title = 'dicevote · 后台';
 <script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css?v=2">
 <link rel="stylesheet" href="/assets/css/admin.css?v=2">
+<link rel="stylesheet" href="/assets/css/admin-members.css">
 </head>
 <body data-dock="0">
 <?php require __DIR__ . '/topbar.php'; ?>
@@ -47,6 +48,7 @@ $title = 'dicevote · 后台';
   <div id="panel"<?php echo $loggedIn ? '' : ' hidden'; ?>>
     <nav class="tabs" aria-label="后台管理">
       <button type="button" aria-controls="pollPanel" aria-pressed="true" id="pollTab">投票</button>
+      <button type="button" aria-controls="memberPanel" aria-pressed="false" id="memberTab">成员管理</button>
       <button type="button" aria-controls="gamePanel" aria-pressed="false" id="gameTab">游戏库</button>
       <button type="button" aria-controls="scorePanel" aria-pressed="false" id="scoreTab">计分规则</button>
     </nav>
@@ -81,6 +83,21 @@ $title = 'dicevote · 后台';
         </div>
       </div>
     </section>
+    <section class="card" id="memberPanel" hidden>
+      <div class="card-head">
+        <h2>成员管理 <span class="count" id="memberCount"></span></h2>
+        <button class="btn btn-primary" type="button" id="addMember" disabled>新增成员</button>
+      </div>
+      <div class="fields member-filters">
+        <input type="search" id="memberSearch" aria-label="搜索账号名、编号或最近昵称" placeholder="搜索账号名、编号或最近昵称">
+        <select id="memberFilter" aria-label="筛选成员">
+          <option value="all">全部成员</option><option value="core">核心成员</option><option value="normal">普通成员</option><option value="disabled">已禁用</option>
+        </select>
+      </div>
+      <p class="hint" id="memberStatus" role="status"></p>
+      <button type="button" class="btn btn-quiet" id="retryMembers" hidden>重新加载</button>
+      <div id="memberRows"></div>
+    </section>
     <section class="card" id="gamePanel" hidden>
       <div class="card-head"><h2>游戏库 <span id="gameCount" class="count"></span></h2><button class="btn btn-primary" type="button" id="addGame">新增游戏</button></div>
       <div id="games">加载中…</div>
@@ -100,6 +117,25 @@ $title = 'dicevote · 后台';
     </section>
   </div>
 </main>
+
+<dialog class="players-sheet editor" id="memberDialog" aria-labelledby="memberTitle">
+  <div class="players-top"><h2 class="players-title" id="memberTitle"></h2></div>
+  <form id="memberForm" class="players-body">
+    <div class="fields">
+      <label class="wide">账号名<input id="memberName" autocomplete="off" required placeholder="1 到 12 个字"></label>
+      <label>身份<select id="memberRole"><option value="normal">普通成员</option><option value="core">核心成员</option></select></label>
+      <label>状态<select id="memberEnabled"><option value="yes">启用</option><option value="no">禁用</option></select></label>
+      <label>新 PIN<input type="password" id="memberPin" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字" required></label>
+      <label class="wide">选择注册账号<select id="memberSource" required></select></label>
+    </div>
+    <p id="memberHint" class="hint"></p>
+    <p id="memberError" role="alert"></p>
+  </form>
+  <div class="confirm-actions">
+    <button type="button" class="btn btn-quiet" id="cancelMember">取消</button>
+    <button type="submit" form="memberForm" class="btn btn-primary" id="saveMember">保存</button>
+  </div>
+</dialog>
 
 <dialog class="players-sheet editor" id="gameDialog" aria-labelledby="gameTitle">
   <div class="players-top"><h2 class="players-title" id="gameTitle">新增游戏</h2></div>
@@ -162,6 +198,7 @@ $title = 'dicevote · 后台';
 </dialog>
 
 <script src="/assets/js/ui.js"></script>
-<script src="/assets/js/admin.js"></script>
+<script src="/assets/js/admin-members.js"></script>
+<script src="/assets/js/admin.js?v=3"></script>
 </body>
 </html>

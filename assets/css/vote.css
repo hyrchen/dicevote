@@ -27,6 +27,17 @@
   color: var(--fg-2);
 }
 
+.poll-account, .join-form, .poll-links { max-width: 660px; }
+.poll-account-line, .poll-cores { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.poll-account-line { justify-content: space-between; }
+.poll-account-line h2 { font-size: 19px; overflow-wrap: anywhere; }
+.poll-cores:not(:empty) { margin: 14px 0; }
+.poll-person { background: var(--panel); border: 1px solid var(--line-2); padding: 11px 18px; border-radius: var(--r-sm); color: var(--fg); font-weight: 650; cursor: pointer; }
+.poll-person:hover { border-color: var(--acid-text); }
+#nicknameLabel { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.poll-account + .join-form { margin-top: 20px; }
+.poll-account-hint { color: var(--fg-2); line-height: 1.65; font-size: 14px; }
+.poll-links { margin: 18px 0; border-top: 1px solid var(--line); padding-top: 12px; }
 .join-form {
   display: flex;
   flex-wrap: wrap;

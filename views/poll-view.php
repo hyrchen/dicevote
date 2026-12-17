@@ -22,6 +22,7 @@ $page = 'poll';
 <link rel="stylesheet" href="/assets/css/result.css">
 <link rel="stylesheet" href="/assets/css/attendance.css">
 <link rel="stylesheet" href="/assets/css/profiles.css">
+<link rel="stylesheet" href="/assets/css/members.css">
 </head>
 <body data-view="boot">
 
@@ -34,14 +35,23 @@ $page = 'poll';
   <!-- 领票 -->
   <section class="view" data-view="join" hidden>
     <?php require __DIR__ . '/intro.php'; ?>
+    <section class="poll-account" aria-label="参与身份">
+      <div class="poll-account-line"><h2 id="accountHeading">选择身份</h2><button class="btn btn-quiet" type="button" id="switchMember">登录</button></div>
+      <div id="coreOptions" class="poll-cores"></div>
+      <p class="poll-account-hint" id="accountHint"></p>
+    </section>
     <form class="join-form" id="joinForm" autocomplete="off" novalidate>
       <label class="field">
-        <span>你的名字</span>
+        <span id="nicknameLabel">本场昵称</span>
         <input id="joinName" name="name" type="text" maxlength="12" placeholder="填个名字，1 到 12 个字" required
                autocomplete="nickname" enterkeyhint="go" spellcheck="false">
       </label>
       <button class="btn btn-primary" type="submit" id="joinBtn">领票</button>
     </form>
+    <div class="poll-account-line poll-links">
+      <button id="registerMember" class="btn btn-quiet" type="button">注册账号</button>
+      <button id="seeResult" class="btn btn-quiet" type="button">查看结果 →</button>
+    </div>
   </section>
 
   <!-- 01 划掉 -->
@@ -104,6 +114,7 @@ $page = 'poll';
   <section class="view" data-view="done" hidden>
     <ol class="rail" data-rail aria-label="进度"></ol>
 
+    <button id="returnJoin" class="btn btn-primary" type="button" hidden>参与投票</button>
     <p class="view-note" id="readOnlyNote" role="status" hidden></p>
     <?php if ($type !== 'time'): ?>
     <article class="winner-card" id="winnerCard">
@@ -141,7 +152,6 @@ $page = 'poll';
       <p class="empty" id="timeEmpty" hidden>受邀的人还没填时间。</p>
     </section>
 
-    <div id="profiles" hidden></div>
     <?php endif; ?>
 
     <?php if ($type !== 'time'): ?>
@@ -203,11 +213,11 @@ $page = 'poll';
 <script>
 window.DICEVOTE_BOOT = {
   date: <?php echo json_encode($date, JSON_UNESCAPED_UNICODE); ?>,
-  type: <?php echo json_encode($type, JSON_UNESCAPED_UNICODE); ?>,
-  token: <?php echo json_encode($token, JSON_UNESCAPED_UNICODE); ?>
+  type: <?php echo json_encode($type, JSON_UNESCAPED_UNICODE); ?>
 };
 </script>
 <script src="/assets/js/api.js"></script>
+<script src="/assets/js/members.js" defer></script>
 <script src="/assets/js/ui.js"></script>
 <script src="/assets/js/attendance.js"></script>
 <script src="/assets/js/profiles.js"></script>

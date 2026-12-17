@@ -1,6 +1,6 @@
 <?php
 /**
- * 受邀的人：保存有空的时间段。普通用户不参与时间表。
+ * 核心成员的人：保存有空的时间段。普通用户不参与时间表。
  */
 require_once __DIR__ . '/lib.php';
 
@@ -29,5 +29,5 @@ $stmt = $pdo->prepare($poll['type'] === 'time'
     : 'UPDATE players SET free = ? WHERE id = ?');
 $stmt->execute([json_encode($slots), (int) $me['id']]);
 
-$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
-dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id']);
+dicevote_respond(dicevote_state($pdo, $poll, $me));

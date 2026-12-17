@@ -57,8 +57,6 @@ return [
         title VARCHAR(80) NOT NULL DEFAULT '',
         status VARCHAR(8) NOT NULL DEFAULT 'open',
         game_ids TEXT NOT NULL,
-        invite_token CHAR(32) NOT NULL,
-        guest_token CHAR(32) NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY uq_poll_date_type (poll_date, type)
@@ -78,7 +76,8 @@ return [
         round_id INT UNSIGNED NOT NULL,
         seat SMALLINT UNSIGNED NOT NULL,
         name VARCHAR(32) NOT NULL,
-        token CHAR(32) NOT NULL,
+        member_id INT UNSIGNED NULL,
+        token CHAR(32) NULL,
         kind VARCHAR(8) NOT NULL,
         excluded TEXT NULL,
         drawn TEXT NULL,
@@ -90,6 +89,7 @@ return [
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY uq_round_seat (round_id, seat),
+        UNIQUE KEY uq_member_vote (round_id, member_id),
         UNIQUE KEY uq_token (token),
         KEY idx_round (round_id, kind)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",

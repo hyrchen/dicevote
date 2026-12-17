@@ -1,8 +1,8 @@
-/* 与结果页共用刷新节奏。档案仅在身份、可见范围或结算结果改变时重新取。 */
+/* 集合与结果页共用刷新节奏，私人档案由个人中心加载。 */
 (function (global) {
   'use strict';
-  var current, fetching = false, writing = false, serial = 0, historySerial = 0;
-  var historyKey = '', period = 'all', failed = false, anchored = false;
+  var current, fetching = false, writing = false, serial = 0;
+  var failed = false, anchored = false;
 
   function error(err) {
     var dialog = document.querySelector('#attendance dialog[open] form');
@@ -10,14 +10,6 @@
     var alert = dialog.querySelector('[role=alert]') || UI.el('p', {role:'alert', 'class':'at-danger'});
     alert.textContent = err.message;
     dialog.appendChild(alert);
-  }
-  function history(next) {
-    var seq = ++historySerial;
-    return API.attendance({action:'history', period:next}).then(function (data) {
-      if (seq !== historySerial) return;
-      period = next;
-      global.DiceProfiles.render(data, history);
-    });
   }
   function receive(data) {
     current = data;
@@ -27,12 +19,6 @@
       anchored = true;
       document.getElementById('attendance').scrollIntoView();
     }
-    var key = [data.me,data.admin,s && s.id,s && s.public,s && s.status,s && s.status === 'closed' && s.revision].join(':');
-    if (historyKey === key) return;
-    historyKey = key;
-    ++historySerial;
-    document.getElementById('profiles').hidden = true;
-    if (data.admin || data.me) history(period).catch(function (err) { historyKey = ''; error(err); });
   }
   function send(body) {
     var s = current.session;

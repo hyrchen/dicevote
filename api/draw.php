@@ -1,6 +1,6 @@
 <?php
 /**
- * 受邀的人：抽三个候选，抽到的顺序就是名次。
+ * 核心成员的人：抽三个候选，抽到的顺序就是名次。
  * 已经抽过就原样返回；带 again=1 才会重抽，并记一次重抽次数。
  */
 require_once __DIR__ . '/lib.php';
@@ -16,7 +16,7 @@ $body = dicevote_body();
 $again = !empty($body['again']);
 
 if (count(dicevote_decode_list($me['drawn'])) === DICEVOTE_POOL && !$again) {
-    dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
+    dicevote_respond(dicevote_state($pdo, $poll, $me));
 }
 
 $excluded = dicevote_decode_list($me['excluded']);
@@ -40,5 +40,5 @@ for ($i = 0; $i < DICEVOTE_POOL; $i++) {
 $stmt = $pdo->prepare('UPDATE players SET drawn = ?, picks = ?, submitted_at = NOW(), draws = draws + 1 WHERE id = ?');
 $stmt->execute([json_encode($picked), json_encode($picked), (int) $me['id']]);
 
-$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
-dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id']);
+dicevote_respond(dicevote_state($pdo, $poll, $me));

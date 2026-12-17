@@ -1,30 +1,35 @@
 <?php
-// 成员与设备跨轮次保留；清空投票只级联删除当轮票与成员的映射。
+// 公开码不用于登录凭证；选票和档案始终关联内部成员 ID。
 return [
-    "CREATE TABLE IF NOT EXISTS attendance_members (
+    "CREATE TABLE IF NOT EXISTS members (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        code CHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
         name VARCHAR(32) NOT NULL,
-        PRIMARY KEY (id)
+        role ENUM('core','normal') NOT NULL DEFAULT 'normal',
+        enabled TINYINT UNSIGNED NOT NULL DEFAULT 1,
+        registered TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        last_name VARCHAR(32) NULL,
+        pin_hash VARCHAR(255) NOT NULL,
+        PRIMARY KEY (id),
+        UNIQUE KEY uq_member_code (code),
+        UNIQUE KEY uq_member_name (name)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
-    "CREATE TABLE IF NOT EXISTS attendance_devices (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    "CREATE TABLE IF NOT EXISTS member_sessions (
         token_hash BINARY(32) NOT NULL,
         member_id INT UNSIGNED NOT NULL,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_device_hash (token_hash),
-        FOREIGN KEY (member_id) REFERENCES attendance_members(id)
+        expires_at BIGINT NOT NULL,
+        PRIMARY KEY (token_hash),
+        KEY by_expiry (expires_at),
+        KEY by_member (member_id),
+        FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
-    "CREATE TABLE IF NOT EXISTS attendance_players (
-        player_id INT UNSIGNED NOT NULL,
-        round_id INT UNSIGNED NOT NULL,
-        member_id INT UNSIGNED NOT NULL,
-        device_id INT UNSIGNED NOT NULL,
-        PRIMARY KEY (player_id),
-        UNIQUE KEY uq_round_member (round_id, member_id),
-        FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE,
-        FOREIGN KEY (member_id) REFERENCES attendance_members(id),
-        FOREIGN KEY (device_id) REFERENCES attendance_devices(id)
+    "CREATE TABLE IF NOT EXISTS member_limits (
+        bucket BINARY(32) NOT NULL,
+        attempts INT UNSIGNED NOT NULL,
+        expires_at BIGINT NOT NULL,
+        PRIMARY KEY (bucket),
+        KEY by_expiry (expires_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 ];

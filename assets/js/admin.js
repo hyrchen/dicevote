@@ -11,8 +11,8 @@
   };
   var page = 1;
 
-  function call(body) {
-    return fetch('/api/admin.php', {
+  function call(body, url) {
+    return fetch(url || '/api/admin.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -61,7 +61,7 @@
     return btn;
   }
 
-  /** 投票人名单：受邀、普通分组，每行一个删除 */
+  /** 投票人名单：核心、普通分组，每行一个删除 */
   function renderPlayers(body, poll, players, onCount) {
     body.textContent = '';
 
@@ -73,7 +73,7 @@
       return;
     }
 
-    [['invite', '受邀'], ['guest', '普通']].forEach(function (group) {
+    [['invite', '核心'], ['guest', '普通']].forEach(function (group) {
       var list = players.filter(function (p) { return p.kind === group[0]; });
       if (!list.length) return;
 
@@ -226,63 +226,29 @@
 
       var links = document.createElement('div');
       links.className = 'links';
-      [['受邀', poll.links.invite], ['普通', poll.links.guest], ['围观', poll.links.public]].forEach(function (pair) {
-        if (!pair[1]) return;
-        var row = document.createElement('div');
-        row.className = 'link';
-
-        var tag = document.createElement('span');
-        tag.className = 'tag';
-        tag.textContent = pair[0];
-
-        var input = document.createElement('input');
-        input.readOnly = true;
-        input.value = pair[1];
-        input.setAttribute('aria-label', pair[0] + '链接');
-        input.addEventListener('focus', function () { input.select(); });
-
-        // 窄屏输入框放不下整天 URL，令牌会被裁掉，改用短的一行
-        var token = document.createElement('span');
-        token.className = 'link-token';
-        var tokenMatch = pair[1].match(/((?:inv|gst)-[a-z0-9]+)/);
-        token.textContent = tokenMatch ? tokenMatch[1] : '不带令牌';
-
-        row.appendChild(tag);
-        row.appendChild(input);
-        row.appendChild(token);
-        row.appendChild(button('复制', 'btn-quiet', function () {
-          Promise.resolve().then(() => navigator.clipboard.writeText(pair[1])).then(function () {
-            UI.toast(pair[0] + '链接已复制');
-          }, function () {
-            row.classList.add('manual');
-            input.focus();
-            input.select();
-            UI.toast('链接已选中，请手动复制', { bad: true });
-          });
-        }));
-
-        // 链接泄露了就换一条，已经领过票的人不受影响
-        if (pair[0] !== '围观') {
-          var kind = pair[0] === '受邀' ? 'invite' : 'guest';
-          row.appendChild(button('重置', 'btn-danger', function () {
-            askConfirm(pollLabel(poll) + ' 换掉' + pair[0] + '链接？旧链接立刻失效，已经领过票的人还能继续投。', function () {
-              call({ action: 'rotate_token', date: poll.date, type: poll.type, kind: kind, page: page }).then(function (data) {
-                renderPolls(data);
-                UI.toast(pair[0] + '链接已换新');
-              }).catch(function (err) {
-                UI.toast(err.message, { bad: true });
-              });
-            });
-          }));
-        }
-        links.appendChild(row);
-      });
+      var url = poll.links.public;
+      var row = UI.el('div', { class: 'link manual' });
+      var input = UI.el('input', { readonly: true, value: url, 'aria-label': '参与链接' });
+      input.onfocus = function () { input.select(); };
+      row.append(UI.el('span', { class: 'tag', text: '参与' }), input, button('复制', 'btn-quiet', function () {
+        Promise.resolve().then(() => navigator.clipboard.writeText(url)).then(function () {
+          UI.toast('参与链接已复制');
+        }, function () {
+          input.focus();
+          input.select();
+          UI.toast('链接已选中，请手动复制', { bad: true });
+        });
+      }));
+      links.appendChild(row);
 
       var actions = document.createElement('div');
       actions.className = 'poll-actions';
       var meetup = poll.type !== 'game';
-      actions.appendChild(button(meetup ? '看结果 · 管理集合' : '看结果', 'btn-quiet', function () {
-        window.open(poll.links.public + (meetup ? '#attendance' : ''), '_blank', 'noopener');
+      actions.appendChild(button('看结果', 'btn-quiet', function () {
+        window.open(url + '#result', '_blank', 'noopener');
+      }));
+      if (meetup) actions.appendChild(button('管理集合', 'btn-quiet', function () {
+        window.open(url + '#attendance', '_blank', 'noopener');
       }));
 
       var playerBtn = button('投票人 ' + (poll.invite + poll.guest), 'btn-quiet', function () {
@@ -409,13 +375,16 @@
   }
 
   function counts(poll) {
-    return (poll.type === 'time' ? '' : '候选游戏 ' + poll.game_ids.length + ' 个 · ') + '受邀 ' + poll.invite + ' 人' + (poll.type === 'time' ? '' : ' · 普通 ' + poll.guest + ' 人');
+    return (poll.type === 'time' ? '' : '候选游戏 ' + poll.game_ids.length + ' 个 · ') + '核心 ' + poll.invite + ' 人' + (poll.type === 'time' ? '' : ' · 普通 ' + poll.guest + ' 人');
   }
 
   function showError(err) {
     UI.toast(err.message, { bad: true });
   }
 
+  const loadMembers = window.DiceAdminMembers({
+    request: body => call(body, '/api/members.php'), button, askConfirm
+  });
   const tabs = Array.from(document.querySelectorAll('.tabs button'));
   tabs.forEach((tab, index) => {
     tab.onclick = () => {
@@ -427,6 +396,7 @@
         item.setAttribute('aria-pressed', String(item === tab));
         if (!panel.hidden) panel.dataset.direction = index > previous ? 'next' : 'back';
       });
+      if (tab.id === 'memberTab') loadMembers();
       if (tab.id === 'scoreTab' && scoreForm.hidden && !loadingScores) loadScores();
     };
   });

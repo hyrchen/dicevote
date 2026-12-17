@@ -17,6 +17,11 @@ if (preg_match('#^/admin/?$#', $path)) {
     exit;
 }
 
+if ($path === '/me' || $path === '/me/') {
+    require __DIR__ . '/views/me.php';
+    exit;
+}
+
 if (preg_match(DICEVOTE_ROUTE, $path, $m)) {
     require __DIR__ . '/views/poll.php';
     exit;

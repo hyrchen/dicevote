@@ -21,23 +21,19 @@ $db->beginTransaction();
 if (!dv_query($db,'SELECT id FROM rounds WHERE id=? FOR UPDATE',[$round])->fetchColumn()) {
     dicevote_fail('NO_POLL','投票已删除。',404);
 }
-$player = dicevote_find_player($db,$round,dicevote_token());
-$me = ($player['kind'] ?? '') === 'invite' ? dv_member($db,$player) : 0;
+$account = dv_account($db);
+if (!in_array($action, ['view','recent'], true)) dv_check_writer($account);
+$player = dicevote_find_player($db,$round);
+$me = ($account['role'] ?? '') === 'core' && ($player['kind'] ?? '') === 'invite' ? $account['id'] : 0;
 $s = dv_session($db,$round);
 if ($action === 'recent') {
     $db->commit();
-    if (!$me) dicevote_fail('FORBIDDEN','需要受邀票。',403);
+    if (!$me) dicevote_fail('FORBIDDEN','需要核心成员票。',403);
     $rows = dv_query($db,"SELECT r.member_id,r.name,r.status,r.expected,r.arrived,r.eta,r.delays,s.start_at,s.grace,s.game
         FROM attendance_records r JOIN attendance_sessions s ON s.id=r.session_id
         WHERE r.member_id=? AND s.status='closed' AND r.status='arrived' AND r.arrived>=?",[$me,strtotime('today -29 days')]);
     $recent = dv_history_data($rows,$me,false,'30',$now);
     dicevote_respond(['slots'=>$recent['people'][0]['slots'] ?? []]);
-}
-if ($action === 'history') {
-    $db->commit();
-    if (!$admin && !$me) dicevote_fail('FORBIDDEN','需要受邀票。',403);
-    $all = $admin || (!empty($s['public']) && $s['status'] !== 'cancelled');
-    dicevote_respond(dv_history($db,$me,$all,(string)($b['period'] ?? 'all')));
 }
 if ($action !== 'view') {
     if (!$admin && (!$me || !in_array($action,['arrive','leave','delay'],true))) {
@@ -46,17 +42,13 @@ if ($action !== 'view') {
     if (($b['sessionId'] ?? 0) !== ($s['id'] ?? 0) || ($b['revision'] ?? 0) !== ($s['revision'] ?? 0)) {
         dicevote_fail('STALE','名单已更新，请核对后重试。',409);
     }
-    if ($action === 'link' || $action === 'start') {
+    if ($action === 'start') {
         if ($s && $s['status'] !== 'cancelled') dicevote_fail('EXISTS','已安排集合。',409);
-        if ($action === 'link') {
-            dv_link($db,$round,(int)($b['playerId'] ?? 0),(int)($b['memberId'] ?? 0));
-        } else {
-            $args = dv_settings($b,$date);
-            dv_query($db,'INSERT INTO attendance_sessions(start_at,game,grace,early,nudge,urgent,shared,round_id) VALUES(?,?,?,?,?,?,?,?)',[...$args,$round]);
-            $s = dv_session($db,$round);
-            dv_event($db,$s['id'],0,'管理员','start','开玩 '.date('H:i',$s['start']));
-            dv_sync($db,$round,$s,false);
-        }
+        $args = dv_settings($b,$date);
+        dv_query($db,'INSERT INTO attendance_sessions(start_at,game,grace,early,nudge,urgent,shared,round_id) VALUES(?,?,?,?,?,?,?,?)',[...$args,$round]);
+        $s = dv_session($db,$round);
+        dv_event($db,$s['id'],0,'管理员','start','开玩 '.date('H:i',$s['start']));
+        dv_sync($db,$round,$s,false);
     } else {
         if (!$s || $s['status']==='cancelled' || ($s['status']==='closed' && (!$admin || !in_array($action,['arrive','leave','absent','reset','adjust','exclude','share'],true)))) {
             dicevote_fail('INACTIVE','当前场次不支持此操作。',409);
@@ -99,7 +91,6 @@ if ($action !== 'view') {
     $s = dv_session($db,$round);
 }
 $candidates = $admin ? dv_candidates($db,$round) : [];
-$members = $admin && (!$s || $s['status']==='cancelled') ? dv_members($db) : [];
 $rows = $s ? dv_records($db,$s['id']) : [];
 $excluded = $admin ? array_values(array_filter($rows,fn($r)=>$r['status']==='excluded')) : [];
 $records = array_values(array_filter($rows,fn($r)=>$r['status']!=='excluded'));
@@ -109,4 +100,4 @@ foreach ($records as &$row) {
 unset($row);
 $events = $admin && $s ? dv_query($db,'SELECT record_id AS recordId,at_time AS `at`,actor,action,detail FROM attendance_events WHERE session_id=? ORDER BY id DESC',[$s['id']])->fetchAll() : [];
 $db->commit();
-dicevote_respond(compact('admin','now','date','me','candidates','members','records','events','excluded') + ['session'=>$s]);
+dicevote_respond(compact('admin','now','date','me','candidates','records','events','excluded') + ['session'=>$s]);

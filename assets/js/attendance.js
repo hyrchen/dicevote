@@ -90,23 +90,6 @@
     return i;
   }
   function field(text, node) { return el('label', 'at-field', [text, node]); }
-  function linkMember() {
-    var ticket = el('select', '', []), member = el('select', '', []);
-    function add(select, id, label) {
-      var option = el('option', '', [label]);
-      option.value = id;
-      select.appendChild(option);
-    }
-    data.candidates.forEach(function (c) { add(ticket, c.playerId, c.name + ' · #' + c.memberId); });
-    data.members.forEach(function (m) { add(member, m.id, m.name + ' · #' + m.id); });
-    function submit() {
-      var from = ticket.options[ticket.selectedIndex].text, to = member.options[member.selectedIndex].text;
-      modal('确认关联身份', [note(from + ' → ' + to), note('这张票及其登记设备可查看目标成员的历史记录。请先核实本人身份。')], '确认关联', function () {
-        post({action:'link', playerId:Number(ticket.value), memberId:Number(member.value)}, function () { global.UI.toast('已关联成员'); });
-      }, true);
-    }
-    modal('关联历史成员', [note('换设备后可在发起集合前关联原有档案。'), field('当前受邀票',ticket), field('历史成员',member)], '核对关联', submit);
-  }
   function settings() {
     var s = data.session, action = s && s.status === 'active' ? 'schedule' : 'start';
     var time = input('time', s ? hm(s.start) : '20:00');
@@ -132,7 +115,7 @@
     };
     time.oninput();
     modal(labels[action], [note(data.date + (s ? ' · 改期将影响约定时间，请先和大家确认。' : '')), grid,
-      el('label', 'at-check', [pub, '向本场受邀成员开放全员档案与榜单']), preview], action === 'schedule' ? '保存调整' : '发起集合', function () {
+      el('label', 'at-check', [pub, '向本场核心成员开放全员档案与榜单']), preview], action === 'schedule' ? '保存调整' : '发起集合', function () {
       var p = {action:action, time:time.value, game:game.value.trim(), public:pub.checked};
       Object.keys(options).forEach(function (k) { p[k] = Number(options[k].value); });
       if (s !== data.session && JSON.stringify(s) !== JSON.stringify(data.session)) return global.UI.toast('集合设置已更新，请重新打开');
@@ -282,9 +265,8 @@
     root.hidden = !s && !data.admin;
     if (root.hidden) return;
     if (data.admin && (!s || s.status !== 'closed')) tools.push(btn(active ? '调整集合' : '发起集合', settings, active ? '' : 'at-primary'));
-    if (data.admin && data.members.length && data.candidates.length) tools.push(btn('关联历史成员', linkMember));
     if (data.admin && s && s.status === 'closed') tools.push(btn(s.public ? '关闭档案共享' : '开放档案与榜单', function () {
-      modal('档案共享', [note(s.public ? '关闭后本场受邀成员只看到本人档案。' : '本场受邀成员将可查看全员历史档案与榜单。')], '确认', function () { post({action:'share', public:!s.public}); });
+      modal('档案共享', [note(s.public ? '关闭后本场核心成员只看到本人档案。' : '本场核心成员将可查看全员历史档案与榜单。')], '确认', function () { post({action:'share', public:!s.public}); });
     }));
     if (data.admin && active) tools.push(btn('同步名单', function () { post({action:'sync'}); }));
     board.appendChild(el('div', 'panel-head', [el('h2', '', ['集合' + (s ? ' · ' + stamp(s.start) : '')]), bar(tools)]));
@@ -339,7 +321,7 @@
     send = sender;
     if (!data) { root.hidden = true; snapshot = null; board.textContent = ''; return; }
     // 仅时间变化时，跨分钟或跨操作阈值才重新生成名单。
-    var key = JSON.stringify([data.admin, data.me, data.date, data.session, data.records, data.events, data.candidates, data.members,
+    var key = JSON.stringify([data.admin, data.me, data.date, data.session, data.records, data.events, data.candidates,
       data.session && data.records.filter(waiting).map(function (r) {
         return [status(r), canNudge(r), data.now >= r.expected - data.session.early * 60];
       })]);

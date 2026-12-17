@@ -8,7 +8,7 @@
       <?php if ($page === 'poll'): ?>
       <p id="joinLede"></p>
       <?php else: ?>
-      <p>和搭子一起选游戏，找出大家都有空的时间。<br>从这里看结果，投票请用群里的邀请链接。</p>
+      <p>和搭子一起选游戏，找出大家都有空的时间。<br>选择一场投票，填写问卷或查看结果。</p>
       <?php endif; ?>
     </div>
     <div class="covers" aria-hidden="true">

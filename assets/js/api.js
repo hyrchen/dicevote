@@ -1,25 +1,22 @@
-/* 身份、进度和草稿按日期、投票类型、票种隔离。围观链接不读取本机身份。 */
+/* 成员票由服务端会话识别，只有游客在本机保存票据。 */
 (function (global) {
   'use strict';
 
   var BOOT = global.DICEVOTE_BOOT || {};
   var DATE = BOOT.date || '';
   var TYPE = BOOT.type || 'both';
-  var LINK = BOOT.token || '';
-  var LINK_KIND = LINK.indexOf('inv-') === 0 ? 'inv' : (LINK.indexOf('gst-') === 0 ? 'gst' : '');
+  var owner = 'guest';
 
   function scope(base) {
-    return base + ':' + DATE + ':' + TYPE + ':' + (LINK_KIND || 'public');
+    return base + ':' + DATE + ':' + TYPE + ':' + owner;
   }
 
   function readStore(base) {
-    if (!LINK_KIND) return '';
     try { return localStorage.getItem(scope(base)) || ''; }
     catch (e) { console.warn('无法读取投票记录', e); return ''; }
   }
 
   function writeStore(base, value) {
-    if (!LINK_KIND) return;
     try {
       if (value) localStorage.setItem(scope(base), value);
       else localStorage.removeItem(scope(base));
@@ -39,13 +36,13 @@
     var query = [];
     if (DATE) query.push('d=' + encodeURIComponent(DATE));
     query.push('k=' + encodeURIComponent(TYPE));
-    if (LINK) query.push('t=' + encodeURIComponent(LINK));
     return '/api/' + path + (query.length ? '?' + query.join('&') : '');
   }
 
   function request(path, body, method) {
     var headers = { 'Accept': 'application/json' };
-    if (token) headers['X-DICEVOTE-Token'] = token;
+    headers['X-DICEVOTE-Member'] = owner;
+    if (owner === 'guest' && token) headers['X-DICEVOTE-Token'] = token;
 
     var init = { method: method || 'POST', headers: headers, cache: 'no-store' };
     if (init.method !== 'GET') {
@@ -68,7 +65,7 @@
   }
 
   global.API = {
-    hasLink: !!LINK_KIND,
+    identify: function (account) { owner = account ? account.code : 'guest'; },
     attendance: function (body) { return request('attendance.php', body); },
     state: function () { return request('state.php', null, 'GET'); },
     join: function (name) {
@@ -76,9 +73,9 @@
         if (data.token) {
           token = data.token;
           writeStore('dicevote_token', token);
-          writeStore('dicevote_draft', '');
-          setProgress('');
         }
+        writeStore('dicevote_draft', '');
+        setProgress('');
         return data;
       });
     },

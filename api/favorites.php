@@ -31,5 +31,5 @@ if (count($favorites) > DICEVOTE_FAVORITES_MAX) {
 $stmt = $pdo->prepare('UPDATE players SET favorites = ?, submitted_at = NOW() WHERE id = ?');
 $stmt->execute([json_encode($favorites), (int) $me['id']]);
 
-$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
-dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id']);
+dicevote_respond(dicevote_state($pdo, $poll, $me));

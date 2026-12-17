@@ -1,6 +1,6 @@
 <?php
 /**
- * 受邀的人：保存划掉的游戏和心头好。
+ * 核心成员的人：保存划掉的游戏和心头好。
  * 划掉的名单没变就保住已经抽好的签，来回翻步骤不会把票弄丢。
  */
 require_once __DIR__ . '/lib.php';
@@ -49,5 +49,5 @@ $sql = $before === $after
 $stmt = $pdo->prepare($sql);
 $stmt->execute([json_encode($excluded), json_encode($favorites), (int) $me['id']]);
 
-$me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
-dicevote_respond(dicevote_state($pdo, $poll, $me, dicevote_token_kind($poll, dicevote_request_token())));
+$me = dicevote_find_player($pdo, (int) $poll['id']);
+dicevote_respond(dicevote_state($pdo, $poll, $me));

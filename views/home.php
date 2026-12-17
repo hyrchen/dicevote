@@ -4,7 +4,7 @@ if (!isset($path) || $path !== '/') {
     exit;
 }
 $pdo = dicevote_db();
-// 首页不取邀请链接和个人令牌。一次读取开启场次的计分数据，避免逐场查询。
+// 一次读取开启场次的计分数据，避免逐场查询。
 $polls = $pdo->query("SELECT id, poll_date, type, title, game_ids FROM rounds
     WHERE status = 'open' ORDER BY poll_date DESC, type DESC")->fetchAll();
 $players = [];
@@ -34,6 +34,7 @@ $title = 'dicevote';
 <link rel="stylesheet" href="/assets/css/base.css?v=2">
 <link rel="stylesheet" href="/assets/css/intro.css?v=2">
 <link rel="stylesheet" href="/assets/css/home.css?v=2">
+<link rel="stylesheet" href="/assets/css/members.css">
 </head>
 <body data-dock="0">
 <?php require __DIR__ . '/topbar.php'; ?>
@@ -56,15 +57,19 @@ $title = 'dicevote';
                 : ' · ' . count(dicevote_decode_list($poll['game_ids'])) . ' 款候选游戏';
         }
     ?>
-      <a class="entry" href="<?= $escape(dicevote_public_path($poll)) ?>">
+      <article class="entry member-entry">
         <div class="when"><time><?= $escape($poll['poll_date']) ?></time><span><?= DICEVOTE_TYPES[$type] ?></span></div>
         <div class="info"><h3><?= $escape($poll['title'] !== '' ? $poll['title'] : DICEVOTE_QUESTIONS[$type]) ?></h3><p><?= $escape($summary) ?></p></div>
-        <strong>看结果 <span aria-hidden="true">→</span></strong>
-      </a>
+        <div class="member-entry-links">
+          <a href="<?= $escape(dicevote_public_path($poll)) ?>#result">看结果</a>
+          <a href="<?= $escape(dicevote_public_path($poll)) ?>"><strong>参与投票 <span aria-hidden="true">→</span></strong></a>
+        </div>
+      </article>
     <?php endforeach; ?>
   </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="/assets/js/ui.js"></script>
+<script src="/assets/js/members.js"></script>
 </body>
 </html>

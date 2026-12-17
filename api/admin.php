@@ -94,22 +94,6 @@ if ($action === 'remove_player') {
     dicevote_respond(['ok' => true, 'players' => dicevote_admin_players($pdo, $poll)] + dicevote_admin_page($pdo, $page));
 }
 
-if ($action === 'rotate_token') {
-    $poll = dicevote_admin_poll($pdo, $date, $type);
-    $kind = isset($body['kind']) && is_string($body['kind']) ? $body['kind'] : '';
-    if ($kind !== 'invite' && ($kind !== 'guest' || $type === 'time')) {
-        dicevote_fail('BAD_KIND', '本场没有这种链接。', 400);
-    }
-
-    // 只换链接令牌，不动已经领过票的人：他们的身份在自己的浏览器里
-    $column = $kind === 'invite' ? 'invite_token' : 'guest_token';
-    $token = ($kind === 'invite' ? 'inv-' : 'gst-') . bin2hex(random_bytes(9));
-    $stmt = $pdo->prepare("UPDATE rounds SET {$column} = ? WHERE id = ?");
-    $stmt->execute([$token, (int) $poll['id']]);
-
-    dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page));
-}
-
 dicevote_fail('UNKNOWN_ACTION', '没这个操作。');
 
 /* ---------------- 列表 ---------------- */
@@ -185,15 +169,11 @@ function dicevote_admin_poll_row(array $poll, array $counts): array
         'invite'    => (int) ($counts['invite'] ?? 0),
         'guest'     => (int) ($counts['guest'] ?? 0),
         'submitted' => (int) ($counts['submitted'] ?? 0),
-        'links'     => [
-            'invite' => $base . $poll['invite_token'] . '/',
-            'guest'  => $poll['type'] === 'time' ? null : $base . $poll['guest_token'] . '/',
-            'public' => $base,
-        ],
+        'links'     => ['public' => $base],
     ];
 }
 
-/** 这一场的投票人，按受邀、普通分组，座位号从小到大 */
+/** 这一场的投票人，按核心、普通分组，座位号从小到大 */
 function dicevote_admin_players(PDO $pdo, array $poll): array
 {
     $out = [];
