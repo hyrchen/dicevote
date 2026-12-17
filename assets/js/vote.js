@@ -44,11 +44,9 @@
     els.renameCancel = $('#renameCancel');
     els.renameSubmit = $('#renameSubmit');
 
-    els.joinTitle = $('#joinTitle');
     els.joinForm = $('#joinForm');
     els.joinName = $('#joinName');
     els.joinBtn = $('#joinBtn');
-    els.joinCopy = $('#joinCopy');
     els.joinLede = $('#joinLede');
 
     els.grid = $('#gameGrid');
@@ -384,11 +382,6 @@
   /* ---------------- 领票 ---------------- */
 
   function bindJoin() {
-    // 复制的是去掉令牌的围观地址，不会把自己的投票权转出去
-    els.joinCopy.addEventListener('click', function () {
-      UI.copy(API.publicUrl);
-    });
-
     els.joinForm.addEventListener('submit', function (event) {
       event.preventDefault();
       if (!canVote() || els.joinBtn.disabled) return;
@@ -1490,7 +1483,7 @@
     els.ballotEmpty.hidden = ballots.length > 0;
 
     // 内容没变就不重建，否则每次轮询卡片都会闪一下
-    var sig = ballots.map(function (b) {
+    var sig = JSON.stringify(result.rules) + ':' + ballots.map(function (b) {
       return [b.seat, b.name, b.draws, b.favorites.join('.'), b.picks.map(function (p) { return p.gameId; }).join('.'),
         b.vetoes.map(function (v) { return v.gameId; }).join('.'), b.guestPicks.map(function (p) { return p.gameId; }).join('.'),
         (b.free || []).join(',')].join(':');

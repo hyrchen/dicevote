@@ -68,7 +68,6 @@
   }
 
   global.API = {
-    publicUrl: location.origin + '/p/' + encodeURIComponent(DATE) + '/' + encodeURIComponent(TYPE) + '/',
     hasLink: !!LINK_KIND,
     state: function () { return request('state.php', null, 'GET'); },
     join: function (name) {

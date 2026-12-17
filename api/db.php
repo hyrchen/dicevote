@@ -42,15 +42,17 @@ function dicevote_ensure_schema(PDO $pdo): void
 {
     $stmt = $pdo->query(
         "SELECT COUNT(*) AS n FROM information_schema.TABLES
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('rounds', 'players', 'cache', 'games')"
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('rounds', 'players', 'cache', 'games', 'scoring')"
     );
-    if ((int) $stmt->fetch()['n'] === 4 && $pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
+    if ((int) $stmt->fetch()['n'] === 5 && $pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
         return;
     }
 
     foreach (require __DIR__ . '/schema.php' as $sql) {
         $pdo->exec($sql);
     }
+    if ($pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) return;
+
     $seed = $pdo->prepare('INSERT INTO games (id, preset, sort, details) VALUES (?, 1, ?, ?)
                            ON DUPLICATE KEY UPDATE id = id');
     $pdo->beginTransaction();

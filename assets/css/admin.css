@@ -149,11 +149,11 @@ code { padding: 1px 5px; border-radius: 4px; background: rgba(var(--lift-rgb), .
 .tabs button { transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 120ms var(--ease-out); }
 .tabs button:active { transform: scale(.97); }
 @media (prefers-reduced-motion: no-preference) {
-  #pollPanel, #gamePanel, .login { transition: opacity 190ms var(--ease-out), translate 290ms var(--spring-glide); }
+  #pollPanel, #gamePanel, #scorePanel, .login { transition: opacity 190ms var(--ease-out), translate 290ms var(--spring-glide); }
   @starting-style {
-    #pollPanel, #gamePanel, .login { opacity: .4; translate: 0 10px; }
+    #pollPanel, #gamePanel, #scorePanel, .login { opacity: .4; translate: 0 10px; }
     #pollPanel[data-direction="back"] { translate: -14px 0; }
-    #gamePanel[data-direction="next"] { translate: 14px 0; }
+    #gamePanel[data-direction="next"], #scorePanel[data-direction="next"] { translate: 14px 0; }
   }
   #gameChoices label { transition: color 160ms var(--ease-out); }
   #gameChoices label:has(:checked) { color: var(--fg); }
@@ -216,4 +216,22 @@ input::placeholder { color: var(--fg-3); opacity: 1; }
   .create-fields, .fields { grid-template-columns: minmax(0, 1fr); }
   .game-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .game-row > div { grid-column: 1 / -1; }
+}
+
+/* 计分规则：恢复按钮与标签同排，修改数值时输入框不跳动。 */
+.score-group { border: 0; border-top: 1px solid var(--line); min-width: 0; margin: 20px 0 0; padding: 0; }
+.score-group legend { font-size: 16px; font-weight: 700; padding: 0 12px 0 0; }
+.score-group .hint { margin: 4px 0; }
+.score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.score-cell { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 36px auto; align-items: center; font-size: 14px; color: var(--fg-2); }
+.score-cell input { grid-column: 1 / -1; width: 100%; min-width: 0; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--fg); border-radius: 10px; height: 44px; padding: 0 12px; font: 16px var(--mono); }
+.score-cell .btn { height: 34px; font-size: 13px; padding: 0 6px; color: var(--acid-text); }
+.score-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; margin-top: 20px; gap: 8px; }
+#scoreStatus { color: var(--acid-text); }
+@media (max-width: 680px) {
+  .score-grid { grid-template-columns: 1fr; gap: 6px; margin-top: 6px; }
+  .score-cell { grid-template-columns: 1fr auto minmax(72px, 25%); grid-template-rows: auto; gap: 4px; }
+  .score-cell input { grid-area: 1 / 3; }
+  .score-actions .btn { padding: 0 12px; }
+  .tabs { gap: 14px; }
 }

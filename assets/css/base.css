@@ -259,7 +259,7 @@ a { color: inherit; }
   justify-content: space-between;
   gap: 16px;
   height: 66px;
-  padding: 0 var(--pad);
+  padding: 0 max(var(--pad), (100% - 1000px) / 2);
   border-bottom: 1px solid var(--line);
   background: var(--topbar-bg);
   backdrop-filter: blur(18px) saturate(140%);
@@ -415,7 +415,7 @@ body[data-dock="0"] .shell { padding-bottom: calc(48px + env(safe-area-inset-bot
 /* 保持进度条位置固定，只移动本步主体。 */
 .view-enter { --slide: 16px; }
 .view-enter[data-direction="back"] { --slide: -16px; }
-.view-enter > :not(.rail, .winner-card) { animation: step-in 360ms var(--spring-glide) backwards; }
+.view-enter:not([data-view="join"]) > :not(.rail, .winner-card) { animation: step-in 360ms var(--spring-glide) backwards; }
 .view-enter .rail-step[data-state="active"]::after { animation: progress-in 320ms var(--spring-glide); }
 .view-enter[data-direction="back"] .rail-step[data-state="active"]::after { transform-origin: right; }
 @keyframes progress-in { from { transform: scaleX(.12); } }
@@ -666,10 +666,10 @@ body[data-public="1"] .rail { display: none; }
 
 @media (max-width: 640px) {
   .topbar { height: 58px; }
-  .brand-word b { font-size: 14px; }
+  .brand-word b { font-size: 14px; white-space: normal; line-height: 1.35; text-wrap: balance; }
   .topbar-right { gap: 8px; }
   .seat-count { display: none; }
-  .user-pill { max-width: 52vw; padding: 6px 10px; font-size: 13px; }
+  .user-pill { max-width: 28vw; padding: 6px 10px; font-size: 13px; }
   .user-edit { display: none; }
   /* 窄屏顶栏放不下图标 + 文字，只留图标（aria-label 里仍有完整说明） */
   .theme-btn { height: 34px; padding: 0 9px; }

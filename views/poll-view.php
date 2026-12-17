@@ -15,6 +15,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/assets/css/intro.css">
 <link rel="stylesheet" href="/assets/css/vote.css">
 <link rel="stylesheet" href="/assets/css/time.css">
 <link rel="stylesheet" href="/assets/css/result.css">
@@ -43,21 +44,15 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 
   <!-- 领票 -->
   <section class="view" data-view="join" hidden>
-    <div class="join-wrap">
-      <h1 class="join-title" id="joinTitle">领票</h1>
-      <p class="join-lede" id="joinLede"></p>
-
-      <form class="join-form" id="joinForm" autocomplete="off" novalidate>
-        <label class="field">
-          <span class="field-label">你的名字</span>
-          <input id="joinName" name="name" type="text" maxlength="12" placeholder="填个名字" required
-                 autocomplete="nickname" enterkeyhint="go" spellcheck="false">
-        </label>
-        <button class="btn btn-primary" type="submit" id="joinBtn">领票</button>
-      </form>
-
-      <p class="join-foot"><button class="btn btn-quiet" type="button" id="joinCopy">复制围观链接</button></p>
-    </div>
+    <?php require __DIR__ . '/intro.php'; ?>
+    <form class="join-form" id="joinForm" autocomplete="off" novalidate>
+      <label class="field">
+        <span>你的名字</span>
+        <input id="joinName" name="name" type="text" maxlength="12" placeholder="填个名字，1 到 12 个字" required
+               autocomplete="nickname" enterkeyhint="go" spellcheck="false">
+      </label>
+      <button class="btn btn-primary" type="submit" id="joinBtn">领票</button>
+    </form>
   </section>
 
   <!-- 01 划掉 -->

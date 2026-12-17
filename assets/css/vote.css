@@ -80,7 +80,14 @@
   60% { transform: translateX(4px); }
 }
 
-.join-foot { margin-top: 14px; }
+#joinForm { margin-top: 0; gap: 14px; }
+#joinForm .field { gap: 16px; font-size: 22px; font-weight: 700; }
+#joinForm input { font-weight: 400; }
+#joinBtn { height: 56px; padding-inline: 32px; }
+@media (max-width: 480px) {
+  #joinBtn { width: 100%; }
+  #joinForm input { font-size: 16px; }
+}
 
 /* ---------------- 每一步的标题 ---------------- */
 

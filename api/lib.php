@@ -3,6 +3,7 @@
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/price_lib.php';
+require_once __DIR__ . '/scoring.php';
 
 const DICEVOTE_KIND_INVITE = 'invite';
 const DICEVOTE_KIND_GUEST = 'guest';
@@ -12,10 +13,12 @@ const DICEVOTE_KIND_GUEST = 'guest';
 const DICEVOTE_TYPES = ['both' => '游戏和时间', 'game' => '游戏投票', 'time' => '时间投票'];
 const DICEVOTE_ROUTE = '#^/p/(\d{4}-\d{2}-\d{2})/(both|game|time)(?:/((?:inv|gst)-[a-z0-9]+))?/?$#';
 
+const DICEVOTE_QUESTIONS = ['time' => '几点玩？', 'game' => '玩什么？', 'both' => '玩什么？几点玩？'];
+
 function dicevote_poll_title(array $poll): string
 {
-    if ($poll['title'] !== '') return $poll['title'] . ' · ' . $poll['poll_date'];
-    return $poll['poll_date'] . ' · ' . DICEVOTE_TYPES[$poll['type']];
+    $date = new DateTimeImmutable($poll['poll_date']);
+    return $date->format('Y年n月j日') . DICEVOTE_QUESTIONS[$poll['type']];
 }
 
 function dicevote_public_path(array $poll): string
@@ -301,11 +304,11 @@ function dicevote_ranges(array $slots): array
 }
 
 /**
- * 口碑分：把三个 0-10 的源加权平均，再折成 DICEVOTE_RATING_SCALE 分，TGA 另算。
+ * 口碑分：把三个 0-10 的源加权平均，再折成 设置的口碑满分，TGA 另算。
  * 缺哪个源就不占那个权重，按剩下的重新分配，所以《我的世界》只有 IGN 也不会被拉低。
  * Steam 用全语言好评率：50% 记 0 分、100% 记 10 分，压测过的差评轰炸才看得出来。
  */
-function dicevote_rating_parts(array $game): array
+function dicevote_rating_parts(array $game, array $rules): array
 {
     $rating = $game['rating'] ?? [];
     $sources = [];
@@ -323,32 +326,31 @@ function dicevote_rating_parts(array $game): array
     $weighted = 0.0;
     $weight = 0.0;
     foreach ($sources as $key => $value) {
-        $w = DICEVOTE_RATING_WEIGHTS[$key] ?? 0.0;
+        $w = $rules['ratingWeights'][$key] ?? 0.0;
         $weighted += $value * $w;
         $weight += $w;
     }
     $composite = $weight > 0 ? $weighted / $weight : 0.0;
 
     $tga = 0.0;
-    if (isset($game['tga']['won'])) {
-        $tga = $game['tga']['won'] ? DICEVOTE_TGA_WIN : DICEVOTE_TGA_NOM;
+    // 每款游戏只取一次 TGA 奖励；获奖优先于提名。
+    foreach ($game['awards'] ?? [] as $award) {
+        if ($award['body'] !== 'tga') continue;
+        $tga = $award['won'] ? $rules['tgaWin'] : $rules['tgaNom'];
+        if ($award['won']) break;
     }
 
     return [
         'composite' => round($composite, 2),
         'tga'       => $tga,
-        'bonus'     => round($composite / 10 * DICEVOTE_RATING_SCALE + $tga, 1),
+        'bonus'     => round($composite / 10 * $rules['ratingScale'] + $tga, 1),
     ];
 }
 
-/**
- * 五个加数相加，没有隐藏系数：
- *   心头好 12/8/5 + 抽签 3/2/1 + 普通 2/1/1（上限 6）+ 口碑 0~10 − 划掉 10
- * 心头好按顺位计分，跟有没有抽到无关——抽签只是好玩，不该决定结果。
- */
-function dicevote_tally(array $players, array $games): array
+/** 顺位分、普通票上限、划掉扣分和口碑奖励使用同一份规则。 */
+function dicevote_tally(array $players, array $games, array $rules): array
 {
-    $slots = count(DICEVOTE_DRAW_WEIGHTS);
+    $slots = count($rules['draws']);
 
     $per = [];
     $firsts = [];
@@ -384,10 +386,7 @@ function dicevote_tally(array $players, array $games): array
         if ($kind === DICEVOTE_KIND_GUEST) {
             if ($submitted) {
                 foreach ($favorites as $index => $gameId) {
-                    $weight = DICEVOTE_GUEST_WEIGHTS[$index] ?? 0;
-                    if ($weight <= 0) {
-                        continue;
-                    }
+                    $weight = $rules['guests'][$index] ?? 0;
                     $touch($gameId);
                     $per[$gameId]['guests'] += $weight;
                     $ballot['guestPicks'][] = ['gameId' => $gameId, 'weight' => $weight];
@@ -401,10 +400,7 @@ function dicevote_tally(array $players, array $games): array
 
         // 心头好：按顺位给分，不管后来有没有抽到
         foreach ($favorites as $index => $gameId) {
-            $weight = DICEVOTE_FAVORITE_WEIGHTS[$index] ?? 0;
-            if ($weight <= 0) {
-                continue;
-            }
+            $weight = $rules['favorites'][$index] ?? 0;
             $touch($gameId);
             $per[$gameId]['favorites'] += $weight;
             $ballot['favPicks'][] = ['gameId' => $gameId, 'weight' => $weight];
@@ -412,14 +408,14 @@ function dicevote_tally(array $players, array $games): array
 
         foreach (dicevote_decode_list($player['excluded']) as $gameId) {
             $touch($gameId);
-            $per[$gameId]['vetoes'] += DICEVOTE_VETO;
-            $ballot['vetoes'][] = ['gameId' => $gameId, 'weight' => DICEVOTE_VETO];
+            $per[$gameId]['vetoes'] += $rules['veto'];
+            $ballot['vetoes'][] = ['gameId' => $gameId, 'weight' => $rules['veto']];
         }
 
         $picks = dicevote_decode_list($player['picks']);
         if ($submitted && count($picks) === $slots) {
             foreach ($picks as $index => $gameId) {
-                $weight = DICEVOTE_DRAW_WEIGHTS[$index] ?? 0;
+                $weight = $rules['draws'][$index] ?? 0;
                 $touch($gameId);
                 $per[$gameId]['draws'] += $weight;
                 if ($index === 0) {
@@ -440,9 +436,9 @@ function dicevote_tally(array $players, array $games): array
     $rows = [];
     foreach ($gameIds as $gameId) {
         $game = $games[$gameId] ?? [];
-        $rating = dicevote_rating_parts($game);
+        $rating = dicevote_rating_parts($game, $rules);
         $part = $per[$gameId];
-        $part['guests'] = min($part['guests'], DICEVOTE_GUEST_CAP);
+        $part['guests'] = min($part['guests'], $rules['guestCap']);
 
         $total = $part['favorites'] + $part['draws'] + $part['guests'] + $rating['bonus'] + $part['vetoes'];
 
@@ -514,13 +510,7 @@ function dicevote_tally(array $players, array $games): array
         'rows'      => $rows,
         'winnerIds' => $winnerIds,
         'tie'       => count($winnerIds) > 1,
-        'rules'     => [
-            'favorites' => DICEVOTE_FAVORITE_WEIGHTS,
-            'draws'     => DICEVOTE_DRAW_WEIGHTS,
-            'veto'      => DICEVOTE_VETO,
-            'guests'    => DICEVOTE_GUEST_WEIGHTS,
-            'guestCap'  => DICEVOTE_GUEST_CAP,
-        ],
+        'rules'     => $rules,
     ];
 }
 
@@ -584,7 +574,7 @@ function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
         ],
         'games'  => array_values($games),
         'me'     => $mine,
-        'result' => dicevote_tally($players, $games),
+        'result' => dicevote_tally($players, $games, dicevote_score_rules($pdo)),
         'prices' => $games ? dicevote_price_map($pdo) : [],
         'time'   => [
             'times'     => dicevote_time_keys(),

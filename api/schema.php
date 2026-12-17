@@ -50,6 +50,11 @@ return [
         KEY idx_round (round_id, kind)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+    "CREATE TABLE IF NOT EXISTS scoring (
+        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        rules TEXT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
     "CREATE TABLE IF NOT EXISTS cache (
         k VARCHAR(64) NOT NULL,
         v LONGTEXT NULL,

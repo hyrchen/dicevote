@@ -415,17 +415,129 @@
     UI.toast(err.message, { bad: true });
   }
 
-  function switchTab(library) {
-    if ($('pollPanel').hidden === library) return;
-    var panel = library ? $('gamePanel') : $('pollPanel');
-    $('pollPanel').hidden = library;
-    $('gamePanel').hidden = !library;
-    $('pollTab').setAttribute('aria-pressed', String(!library));
-    $('gameTab').setAttribute('aria-pressed', String(library));
-    panel.dataset.direction = library ? 'next' : 'back';
+  const tabs = Array.from(document.querySelectorAll('.tabs button'));
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => {
+      const previous = tabs.findIndex(item => item.getAttribute('aria-pressed') === 'true');
+      if (index === previous) return;
+      tabs.forEach(item => {
+        const panel = $(item.getAttribute('aria-controls'));
+        panel.hidden = item !== tab;
+        item.setAttribute('aria-pressed', String(item === tab));
+        if (!panel.hidden) panel.dataset.direction = index > previous ? 'next' : 'back';
+      });
+      if (tab.id === 'scoreTab' && scoreForm.hidden && !loadingScores) loadScores();
+    };
+  });
+
+  const scoreForm = $('scoreForm');
+  const scoreFields = $('scoreFields');
+  const resetScores = $('resetScores');
+  const saveScores = $('saveScores');
+  const scoreStatus = $('scoreStatus');
+  let loadingScores = false;
+  let savedRules;
+  let fields = [];
+
+  function syncScores() {
+    let changed = false;
+    let custom = false;
+    for (const field of fields) {
+      const value = field.input.valueAsNumber;
+      field.reset.hidden = value === field.defaultValue;
+      if (!field.reset.hidden) custom = true;
+      if (value !== field.savedValue) changed = true;
+    }
+    resetScores.hidden = !custom;
+    saveScores.disabled = !changed;
+    scoreStatus.textContent = changed ? '修改尚未保存' : '';
   }
-  $('pollTab').onclick = () => switchTab(false);
-  $('gameTab').onclick = () => switchTab(true);
+
+  function renderScores({ rules, defaults }) {
+    savedRules = rules;
+    fields = [];
+    scoreFields.replaceChildren();
+    function group(title, entries, hint) {
+      const section = UI.el('fieldset', { class: 'score-group' });
+      section.append(UI.el('legend', { text: title }));
+      if (hint) section.append(UI.el('p', { class: 'hint', text: hint }));
+      const grid = UI.el('div', { class: 'score-grid' });
+      for (const [label, key, index] of entries) {
+        const savedValue = index === undefined ? rules[key] : rules[key][index];
+        const defaultValue = index === undefined ? defaults[key] : defaults[key][index];
+        const weight = key === 'ratingWeights';
+        const id = 'score-' + key + (index === undefined ? '' : '-' + index);
+        const input = UI.el('input', { id, type: 'number', required: true, value: savedValue,
+          min: key === 'veto' ? -999 : 0, max: key === 'veto' ? 0 : weight ? 1 : 999, step: weight ? 0.01 : 0.1 });
+        const reset = button('恢复默认', 'btn-quiet', () => {
+          input.value = defaultValue;
+          input.focus();
+          syncScores();
+        });
+        reset.setAttribute('aria-label', `${title} ${label}恢复默认 ${defaultValue}`);
+        reset.title = '默认值：' + defaultValue;
+        const cell = UI.el('div', { class: 'score-cell' });
+        cell.append(UI.el('label', { for: id, text: label }), reset, input);
+        grid.append(cell);
+        fields.push({ key, index, savedValue, defaultValue, input, reset });
+      }
+      section.append(grid);
+      scoreFields.append(section);
+    }
+    for (const [key, title] of [['favorites', '心头好'], ['draws', '抽签'], ['guests', '普通票']]) {
+      group(title, rules[key].map((_, i) => [`第 ${i + 1} 顺位`, key, i]));
+    }
+    group('上限与扣分', [['单款普通票上限', 'guestCap'], ['每次划掉', 'veto']], '划掉填负数，填 0 不扣分。分值最多保留一位小数。');
+    group('口碑与奖项', [['口碑满分', 'ratingScale'], ['TGA 获奖', 'tgaWin'], ['TGA 提名', 'tgaNom']],
+      '每款游戏只加一次 TGA 奖励，获奖优先于提名。');
+    group('评分来源权重', [['小黑盒', 'ratingWeights', 'heybox'], ['Steam', 'ratingWeights', 'steam'], ['IGN', 'ratingWeights', 'ign']],
+      '填 0 到 1，按可用来源的权重比例折算。全部设为 0 时不计口碑分，奖项仍单独计分。');
+    scoreForm.hidden = false;
+    syncScores();
+  }
+
+  async function loadScores() {
+    loadingScores = true;
+    $('retryScores').hidden = true;
+    scoreStatus.textContent = '正在读取规则…';
+    try {
+      renderScores(await call({ action: 'scores' }));
+    } catch (err) {
+      scoreStatus.textContent = err.message;
+      $('retryScores').hidden = false;
+    } finally {
+      loadingScores = false;
+    }
+  }
+  $('retryScores').onclick = loadScores;
+  scoreForm.oninput = syncScores;
+  resetScores.onclick = () => {
+    fields.forEach(field => { field.input.value = field.defaultValue; });
+    syncScores();
+  };
+  scoreForm.onsubmit = async event => {
+    event.preventDefault();
+    if (saveScores.disabled) return;
+    const rules = JSON.parse(JSON.stringify(savedRules));
+    for (const { key, index, input } of fields) {
+      if (index === undefined) rules[key] = input.valueAsNumber;
+      else rules[key][index] = input.valueAsNumber;
+    }
+    scoreForm.inert = true;
+    saveScores.disabled = true;
+    scoreStatus.textContent = '正在保存…';
+    try {
+      renderScores(await call({ action: 'save_scores', rules }));
+      UI.toast('计分规则已保存');
+    } catch (err) {
+      syncScores();
+      scoreStatus.textContent = err.message;
+      showError(err);
+    } finally {
+      scoreForm.inert = false;
+    }
+  };
+
   $('newType').onchange = () => { $('choices').hidden = $('newType').value === 'time'; };
 
   const choices = $('gameChoices');

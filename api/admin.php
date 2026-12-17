@@ -28,6 +28,13 @@ if (!dicevote_admin_cookie_ok()) {
     dicevote_fail('FORBIDDEN', '先登录。', 401);
 }
 
+if ($action === 'scores' || $action === 'save_scores') {
+    if ($action === 'save_scores') {
+        dicevote_save_scores($pdo, is_array($body['rules'] ?? null) ? $body['rules'] : []);
+    }
+    dicevote_respond(['ok' => true, 'defaults' => DICEVOTE_SCORE_DEFAULTS, 'rules' => dicevote_score_rules($pdo)]);
+}
+
 if ($action === 'list') {
     dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page));
 }

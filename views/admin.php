@@ -22,7 +22,7 @@ $loggedIn = dicevote_admin_cookie_ok();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="themeColor" content="#F6F4EE">
-<title>后台 · 我们玩什么？</title>
+<title>dicevote · 后台</title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <script><?php echo dicevote_theme_boot(); ?></script>
 <link rel="stylesheet" href="/assets/css/base.css">
@@ -52,6 +52,7 @@ $loggedIn = dicevote_admin_cookie_ok();
     <nav class="tabs" aria-label="后台管理">
       <button type="button" aria-controls="pollPanel" aria-pressed="true" id="pollTab">投票</button>
       <button type="button" aria-controls="gamePanel" aria-pressed="false" id="gameTab">游戏库</button>
+      <button type="button" aria-controls="scorePanel" aria-pressed="false" id="scoreTab">计分规则</button>
     </nav>
     <section id="pollPanel">
       <div class="card">
@@ -87,6 +88,19 @@ $loggedIn = dicevote_admin_cookie_ok();
     <section class="card" id="gamePanel" hidden>
       <div class="card-head"><h2>游戏库 <span id="gameCount" class="count"></span></h2><button class="btn btn-primary" type="button" id="addGame">新增游戏</button></div>
       <div id="games">加载中…</div>
+    </section>
+    <section class="card" id="scorePanel" hidden>
+      <h2>计分规则</h2>
+      <p class="hint">保存后，所有游戏投票都按新规则重新计分，包括已停票的场次。原始选票不变。</p>
+      <p id="scoreStatus" class="hint" role="status"></p>
+      <button type="button" class="btn btn-quiet" id="retryScores" hidden>重新加载</button>
+      <form id="scoreForm" hidden>
+        <div id="scoreFields"></div>
+        <div class="score-actions">
+          <button type="button" id="resetScores" class="btn btn-quiet" hidden>全部恢复默认</button>
+          <button type="submit" id="saveScores" class="btn btn-primary" disabled>保存规则</button>
+        </div>
+      </form>
     </section>
   </div>
 </div>
