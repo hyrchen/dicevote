@@ -1,8 +1,4 @@
-body { background: var(--bg); color: var(--fg); font-family: var(--font); margin: 0; }
-.wrap { max-width: 940px; margin: 0 auto; padding: 32px 22px 90px; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
-.head-actions { display: flex; align-items: center; gap: 10px; }
-.head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+#logout { height: 38px; padding-inline: 8px; font-size: 14px; }
 
 .card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .card + .card { margin-top: 18px; }
@@ -199,8 +195,6 @@ input::placeholder { color: var(--fg-3); opacity: 1; }
   .create-fields label:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .wrap { padding: 20px 12px 60px; }
-  .head { margin-bottom: 14px; }
   .card, .poll { padding: 14px; }
   .create-fields, .fields { gap: 12px 8px; }
   .create-fields input, .create-fields select, .fields input, .fields select { padding: 0 8px; }

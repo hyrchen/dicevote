@@ -4,6 +4,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
     http_response_code(404);
     exit;
 }
+$page = 'poll';
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -11,11 +12,11 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="themeColor" content="#F6F4EE">
-<title><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
+<title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <script><?php echo dicevote_theme_boot(); ?></script>
-<link rel="stylesheet" href="/assets/css/base.css">
-<link rel="stylesheet" href="/assets/css/intro.css">
+<link rel="stylesheet" href="/assets/css/base.css?v=2">
+<link rel="stylesheet" href="/assets/css/intro.css?v=2">
 <link rel="stylesheet" href="/assets/css/vote.css">
 <link rel="stylesheet" href="/assets/css/time.css">
 <link rel="stylesheet" href="/assets/css/result.css">
@@ -24,21 +25,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 
 <a class="skip" href="#main">跳到正文</a>
 
-<header class="topbar">
-  <a class="brand" href="/" aria-label="回到首页">
-    <span class="brand-mark" aria-hidden="true"></span>
-    <span class="brand-word"><b id="brandWord"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></b></span>
-  </a>
-  <div class="topbar-right">
-    <span class="seat-count" id="seatCount"><i>已交</i><b class="num" id="seatSubmitted">0</b><span class="num">票</span></span>
-    <?php require __DIR__ . '/theme-button.php'; ?>
-    <button class="user-pill" type="button" id="userPill" hidden>
-      <span class="user-dot" aria-hidden="true"></span>
-      <b id="userName"></b>
-      <span class="user-edit" aria-hidden="true">改</span>
-    </button>
-  </div>
-</header>
+<?php require __DIR__ . '/topbar.php'; ?>
 
 <main id="main" class="shell">
 

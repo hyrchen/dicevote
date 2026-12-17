@@ -19,6 +19,7 @@
 .covers img + img { bottom: 0; right: 3%; transform: rotate(7deg); }
 @media (max-width: 680px) {
   .intro { position: relative; display: block; padding: 12px 0 36px; }
+  .intro h1 { min-height: min(31vw, 145px); display: flex; align-items: center; }
   .intro p { font-size: 14px; }
   .covers { position: absolute; top: 18px; right: 0; width: min(43%, 190px); aspect-ratio: 1.45; }
   .covers img { border-width: 3px; border-radius: 10px; }

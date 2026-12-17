@@ -1,4 +1,3 @@
-.brand b { font-size: 21px; letter-spacing: -.04em; }
 .admin-link { color: var(--fg-2); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
 .admin-link:hover { color: var(--acid-text); }
 @media (prefers-reduced-motion: no-preference) {

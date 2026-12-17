@@ -481,7 +481,6 @@ html[data-theme="light"] .row-total { text-shadow: none; }
 }
 
 @media (max-width: 640px) {
-  .topbar .seat-count { display: inline-flex; }
   /* 手机上不再用绝对定位：.winner-body 也是定位元素，绝对定位会锚到它身上，
      标签反而压在游戏名上。改成纵向排列，分数排在第一位。 */
   .winner-card {

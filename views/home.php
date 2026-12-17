@@ -19,6 +19,8 @@ if ($polls) {
 }
 $escape = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 header('Content-Type: text/html; charset=utf-8');
+$page = 'home';
+$title = 'dicevote';
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -26,21 +28,15 @@ header('Content-Type: text/html; charset=utf-8');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F6F4EE">
-<title>dicevote</title>
+<title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
 <link rel="icon" href="<?= dicevote_favicon() ?>">
 <script><?= dicevote_theme_boot() ?></script>
-<link rel="stylesheet" href="/assets/css/base.css">
-<link rel="stylesheet" href="/assets/css/intro.css">
-<link rel="stylesheet" href="/assets/css/home.css">
+<link rel="stylesheet" href="/assets/css/base.css?v=2">
+<link rel="stylesheet" href="/assets/css/intro.css?v=2">
+<link rel="stylesheet" href="/assets/css/home.css?v=2">
 </head>
 <body data-dock="0">
-<header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark"></span><b>dicevote</b></a>
-  <div class="topbar-right">
-    <a href="/admin" class="admin-link">管理后台</a>
-    <?php require __DIR__ . '/theme-button.php'; ?>
-  </div>
-</header>
+<?php require __DIR__ . '/topbar.php'; ?>
 <main class="shell">
   <?php require __DIR__ . '/intro.php'; ?>
   <section aria-labelledby="open">

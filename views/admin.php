@@ -15,6 +15,8 @@ $defaultDate = (new DateTimeImmutable('next saturday', new DateTimeZone('Asia/Sh
 
 // 已经登录过就直接把列表渲染出来，没登录才显示登录框（省一次 401）
 $loggedIn = dicevote_admin_cookie_ok();
+$page = 'admin';
+$title = 'dicevote · 后台';
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -22,22 +24,16 @@ $loggedIn = dicevote_admin_cookie_ok();
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" id="themeColor" content="#F6F4EE">
-<title>dicevote · 后台</title>
+<title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></title>
 <link rel="icon" href="<?php echo dicevote_favicon(); ?>">
 <script><?php echo dicevote_theme_boot(); ?></script>
-<link rel="stylesheet" href="/assets/css/base.css">
-<link rel="stylesheet" href="/assets/css/admin.css">
+<link rel="stylesheet" href="/assets/css/base.css?v=2">
+<link rel="stylesheet" href="/assets/css/admin.css?v=2">
 </head>
-<body>
-<div class="wrap">
-  <div class="head">
-    <h1><a class="brand" href="/" aria-label="返回首页"><span class="brand-mark"></span>dicevote</a> · 后台</h1>
-    <div class="head-actions">
-      <?php require __DIR__ . '/theme-button.php'; ?>
-      <button class="btn btn-quiet" type="button" id="logout" hidden>退出</button>
-    </div>
-  </div>
-
+<body data-dock="0">
+<?php require __DIR__ . '/topbar.php'; ?>
+<main class="shell">
+  <h1 class="vh">dicevote · 后台</h1>
   <div class="card login" id="loginCard"<?php echo $loggedIn ? ' hidden' : ''; ?>>
     <h2>登录</h2>
     <form id="loginForm" class="row">
@@ -103,7 +99,7 @@ $loggedIn = dicevote_admin_cookie_ok();
       </form>
     </section>
   </div>
-</div>
+</main>
 
 <dialog class="players-sheet editor" id="gameDialog" aria-labelledby="gameTitle">
   <div class="players-top"><h2 class="players-title" id="gameTitle">新增游戏</h2></div>
