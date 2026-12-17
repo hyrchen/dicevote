@@ -69,6 +69,7 @@
 
   global.API = {
     hasLink: !!LINK_KIND,
+    attendance: function (body) { return request('attendance.php', body); },
     state: function () { return request('state.php', null, 'GET'); },
     join: function (name) {
       return request('join.php', { name: name }).then(function (data) {

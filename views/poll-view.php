@@ -20,6 +20,8 @@ $page = 'poll';
 <link rel="stylesheet" href="/assets/css/vote.css">
 <link rel="stylesheet" href="/assets/css/time.css">
 <link rel="stylesheet" href="/assets/css/result.css">
+<link rel="stylesheet" href="/assets/css/attendance.css">
+<link rel="stylesheet" href="/assets/css/profiles.css">
 </head>
 <body data-view="boot">
 
@@ -89,6 +91,7 @@ $page = 'poll';
       <h2 class="view-title">什么时间有空</h2>
     </header>
 
+    <div id="recentTimes" hidden></div>
     <div class="tt-tools">
       <span class="tt-tools-note" id="slotScopeNote">默认只看晚上</span>
       <button class="tt-scope" type="button" id="slotScope">显示全天</button>
@@ -119,6 +122,7 @@ $page = 'poll';
 
     <?php if ($type !== 'game'): ?>
 
+    <div id="attendance" hidden></div>
     <section class="panel">
       <div class="panel-head">
         <h2>时间表</h2>
@@ -137,6 +141,7 @@ $page = 'poll';
       <p class="empty" id="timeEmpty" hidden>受邀的人还没填时间。</p>
     </section>
 
+    <div id="profiles" hidden></div>
     <?php endif; ?>
 
     <?php if ($type !== 'time'): ?>
@@ -204,6 +209,9 @@ window.DICEVOTE_BOOT = {
 </script>
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
+<script src="/assets/js/attendance.js"></script>
+<script src="/assets/js/profiles.js"></script>
+<script src="/assets/js/meetup.js"></script>
 <script src="/assets/js/vote.js"></script>
 </body>
 </html>

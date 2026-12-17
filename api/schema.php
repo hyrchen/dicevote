@@ -6,6 +6,50 @@
  * players 是票：kind 区分受邀（invite）和普通（guest）。
  */
 return [
+    // 独立于票保存快照，重投、删票都不改已结算的历史。
+    "CREATE TABLE IF NOT EXISTS attendance_sessions (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        round_id INT UNSIGNED NOT NULL,
+        start_at BIGINT NOT NULL,
+        status VARCHAR(12) NOT NULL DEFAULT 'active',
+        game VARCHAR(80) NOT NULL,
+        grace SMALLINT UNSIGNED NOT NULL,
+        early SMALLINT UNSIGNED NOT NULL,
+        nudge SMALLINT UNSIGNED NOT NULL,
+        urgent SMALLINT UNSIGNED NOT NULL,
+        shared TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        revision INT UNSIGNED NOT NULL DEFAULT 1,
+        closed_at BIGINT NULL,
+        KEY by_round (round_id, id), KEY history (status, start_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+    "CREATE TABLE IF NOT EXISTS attendance_records (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        session_id INT UNSIGNED NOT NULL,
+        member_id INT UNSIGNED NOT NULL,
+        name VARCHAR(32) NOT NULL,
+        expected BIGINT NOT NULL,
+        eta BIGINT NULL,
+        arrived BIGINT NULL,
+        status VARCHAR(12) NOT NULL DEFAULT 'waiting',
+        reason VARCHAR(160) NOT NULL DEFAULT '',
+        nudges INT UNSIGNED NOT NULL DEFAULT 0,
+        last_nudge BIGINT NULL,
+        delays INT UNSIGNED NOT NULL DEFAULT 0,
+        version INT UNSIGNED NOT NULL DEFAULT 1,
+        UNIQUE KEY participant (session_id, member_id), KEY personal (member_id, session_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+    "CREATE TABLE IF NOT EXISTS attendance_events (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        session_id INT UNSIGNED NOT NULL,
+        record_id INT UNSIGNED NOT NULL,
+        at_time BIGINT NOT NULL,
+        actor VARCHAR(40) NOT NULL,
+        action VARCHAR(24) NOT NULL,
+        detail TEXT NOT NULL,
+        KEY timeline (session_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS rounds (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         poll_date DATE NOT NULL,
@@ -55,6 +99,7 @@ return [
         rules TEXT NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+    ...(require __DIR__ . '/identity_schema.php'),
     "CREATE TABLE IF NOT EXISTS cache (
         k VARCHAR(64) NOT NULL,
         v LONGTEXT NULL,

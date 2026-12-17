@@ -280,8 +280,9 @@
 
       var actions = document.createElement('div');
       actions.className = 'poll-actions';
-      actions.appendChild(button('看结果', 'btn-quiet', function () {
-        window.open(poll.links.public, '_blank', 'noopener');
+      var meetup = poll.type !== 'game';
+      actions.appendChild(button(meetup ? '看结果 · 管理集合' : '看结果', 'btn-quiet', function () {
+        window.open(poll.links.public + (meetup ? '#attendance' : ''), '_blank', 'noopener');
       }));
 
       var playerBtn = button('投票人 ' + (poll.invite + poll.guest), 'btn-quiet', function () {
@@ -300,7 +301,7 @@
       }));
 
       actions.appendChild(button('清空选票', 'btn-danger', function () {
-        askConfirm('清空 ' + pollLabel(poll) + ' 的所有票，让大家重新投。链接不变。确定？', function () {
+        askConfirm('清空 ' + pollLabel(poll) + ' 的所有票，让大家重新投。链接不变。' + (meetup ? '集合与历史档案保留。' : '') + '确定？', function () {
           call({ action: 'reset', date: poll.date, type: poll.type, page: page }).then(function (data) {
             renderPolls(data);
             UI.toast(pollLabel(poll) + ' 的票已清空');

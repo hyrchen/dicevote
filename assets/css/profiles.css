@@ -1,0 +1,63 @@
+/* 复用结果页的 panel、数字和主题变量，仅扩展历史统计区。 */
+#profiles { font-size: 14px; overflow-wrap: anywhere; }
+#profiles .panel-head { align-items: center; flex-wrap: wrap; gap: 8px; }
+.pf-tools, .pf-times, .pf-summary, .pf-last {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pf-select {
+  max-width: 100%;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+}
+.pf-box {
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+}
+.pf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 0 0 16px; }
+.pf-stats dt, .pf-note, .pf-times { color: var(--fg-2); font-size: 13px; line-height: 1.65; }
+.pf-stats dd { margin: 3px 0 0; font-size: clamp(20px, 3vw, 28px); font-weight: 800; }
+.pf-summary { gap: 6px 20px; font-weight: 700; }
+.pf-summary + .pf-note, .pf-note + .pf-note { margin-top: 6px; }
+.pf-onTime { color: var(--acid-text); }
+.pf-late { color: var(--gold-fg); }
+.pf-absent { color: var(--danger-fg); }
+.pf-leave { color: var(--fg-3); }
+.pf-times, .pf-last { margin: 14px 0; }
+.pf-times b { color: var(--acid-text); white-space: nowrap; padding: 2px 0 5px; background: linear-gradient(to right, currentColor var(--share), var(--line) var(--share)) bottom / 100% 3px no-repeat; }
+.pf-times { gap: 10px 18px; }
+.pf-last span:not(:first-child) { background: var(--panel-2); padding: 4px 7px; border-radius: 6px; font-size: 13px; }
+.pf-details { border-top: 1px solid var(--line); }
+.pf-details summary { padding-top: 14px; cursor: pointer; font-weight: 700; }
+.pf-details[open] summary { padding-bottom: 14px; }
+.pf-record, .pf-rank {
+  display: grid;
+  grid-template-columns: 90px 1fr 2fr auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.pf-record:last-child, .pf-rank:last-child { padding-bottom: 0; }
+.pf-rank { grid-template-columns: 30px 1fr auto; }
+.pf-note + .pf-rank { margin-top: 12px; }
+.pf-rank > b:first-child { text-align: center; line-height: 30px; border-radius: var(--r-sm); }
+.pf-first { background: var(--acid); color: var(--acid-ink); }
+@media (max-width: 600px) {
+  .pf-select { font-size: 16px; }
+  .pf-stats { grid-template-columns: repeat(2, 1fr); }
+  .pf-record { grid-template-columns: 1fr auto; }
+  .pf-record > :nth-child(2) { grid-row: 1; }
+  .pf-record > :nth-child(3) { grid-column: 1 / -1; font-size: 13px; }
+  .pf-record > :last-child { grid-row: 1; grid-column: 2; }
+}

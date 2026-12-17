@@ -1217,6 +1217,7 @@
   }
 
   function renderTime() {
+    window.DiceMeetup.recent();
     syncScopeButtons();
     buildTimeTable(els.slotGrid, true);
   }
@@ -1264,6 +1265,7 @@
   }
 
   function renderDone() {
+    if (S.data.round.type !== 'game') window.DiceMeetup.refresh();
     var result = S.data.result;
 
     if (S.data.round.type !== 'time') {
