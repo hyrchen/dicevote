@@ -155,16 +155,6 @@ function dicevote_theme_boot(): string
 JS;
 }
 
-/** 页面标题：给了日期就是「2026年12月11日玩什么？」，否则是「我们玩什么？」 */
-function dicevote_title(string $date = ''): string
-{
-    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)
-        && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
-        return (int) $m[1] . '年' . (int) $m[2] . '月' . (int) $m[3] . '日玩什么？';
-    }
-    return '我们玩什么？';
-}
-
 /** 昵称过滤用：抹掉空格、标点、符号和零宽字符，英文转小写 */
 function dicevote_normalize_name(string $name): string
 {

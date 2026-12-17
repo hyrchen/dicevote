@@ -76,6 +76,16 @@
   --r-xl: 26px;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-exit: cubic-bezier(.55, 0, 1, .45);
+  --spring-snap: linear(0, .0543, .1756, .3201, .4626, .59, .697, .7828, .8491, .8987, .9346, .9598, .977, .9883, 1);
+  --spring-snap-duration: 229ms;
+  --spring-glide: linear(0, .0246, .0841, .1626, .2493, .3371, .4216, .5002, .5716, .6352, .6912, .7399, .7819, .8178, .8483, .8741, .8958, .9139, .9291, .9417, .9521, .9608, .9679, .9738, .9786, .9826, .9858, .9885, .9906, .9924, .9939, 1);
+  --spring-glide-duration: 497ms;
+  --spring-flow: linear(0, .0177, .0621, .123, .1927, .2662, .3397, .4107, .4778, .54, .5969, .6483, .6943, .7353, .7714, .8032, .831, .8552, .8762, .8943, .91, .9234, .935, .9448, .9533, .9605, .9666, .9718, .9762, .9799, .9831, .9858, .9881, .99, .9916, .9929, .9941, 1);
+  --spring-flow-duration: 592ms;
+  --spring-pop: linear(0, .0424, .1461, .2814, .4268, .5671, .6931, .7997, .8852, .9501, .9965, 1.027, 1.0449, 1.0529, 1.054, 1.0504, 1.0441, 1.0365, 1.0286, 1.0212, 1.0147, 1.0092, 1);
+  --spring-pop-duration: 351ms;
 
   --shadow-1: 0 2px 10px rgba(23, 26, 32, .08);
   --shadow-2: 0 20px 48px rgba(23, 26, 32, .16);
@@ -86,6 +96,10 @@
           "Liberation Mono", monospace;
 
   --pad: clamp(18px, 4vw, 40px);
+}
+
+@supports not (animation-timing-function: linear(0, 1)) {
+  :root { --spring-snap: var(--ease-out); --spring-glide: var(--ease); --spring-flow: var(--ease); --spring-pop: var(--ease-out); }
 }
 
 /* ---------------- 深色 ---------------- */
@@ -274,12 +288,9 @@ a { color: inherit; }
     radial-gradient(circle at 73% 73%, var(--acid-ink) 0 2px, transparent 2.5px),
     var(--acid);
   box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .35), 0 0 22px rgba(var(--acid-rgb), .28);
-  animation: mark-breathe 6s ease-in-out infinite;
+  transition: rotate var(--spring-snap-duration) var(--spring-snap);
 }
-@keyframes mark-breathe {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .35), 0 0 18px rgba(var(--acid-rgb), .2); }
-  50%      { box-shadow: 0 0 0 1px rgba(var(--acid-rgb), .5), 0 0 30px rgba(var(--acid-rgb), .4); }
-}
+.brand:hover .brand-mark { rotate: 90deg; }
 
 .brand-word { min-width: 0; line-height: 1.15; }
 .brand-word b {
@@ -401,15 +412,49 @@ html[data-theme-mode="auto"] .theme-btn-t::before { content: "跟随系统"; }
 /* 没有底栏的页面（领票、围观结果、打不开）底部不需要那么大一截 */
 body[data-dock="0"] .shell { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
 
-/* 新视图入场：内容从下方浮上来，只播一次 */
-.view-enter > * { animation: view-rise .46s var(--ease) both; }
-.view-enter > *:nth-child(2) { animation-delay: .04s; }
-.view-enter > *:nth-child(3) { animation-delay: .08s; }
-.view-enter > *:nth-child(4) { animation-delay: .12s; }
-.view-enter > *:nth-child(5) { animation-delay: .16s; }
-@keyframes view-rise {
-  from { opacity: .35; transform: translateY(12px); }
-  to   { opacity: 1; transform: none; }
+/* 保持进度条位置固定，只移动本步主体。 */
+.view-enter { --slide: 16px; }
+.view-enter[data-direction="back"] { --slide: -16px; }
+.view-enter > :not(.rail, .winner-card) { animation: step-in 360ms var(--spring-glide) backwards; }
+.view-enter .rail-step[data-state="active"]::after { animation: progress-in 320ms var(--spring-glide); }
+.view-enter[data-direction="back"] .rail-step[data-state="active"]::after { transform-origin: right; }
+@keyframes progress-in { from { transform: scaleX(.12); } }
+@keyframes step-in { from { opacity: .4; translate: var(--slide) 0; } }
+.dock:not([hidden]) .dock-inner { animation: dock-in 300ms var(--spring-glide) backwards; }
+@keyframes dock-in { from { opacity: .5; translate: 0 10px; } }
+
+/* 用浏览器的离散过渡保持遮罩和面板同步，关闭不延迟业务回调。 */
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    opacity: 0; transform: translateY(5px) scale(.98);
+    transition: opacity 150ms var(--ease-exit), transform 150ms var(--ease-exit),
+                display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1; transform: none;
+    transition: opacity 190ms var(--ease-out), transform 260ms var(--spring-glide);
+  }
+  dialog::backdrop {
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out), display 150ms allow-discrete, overlay 150ms allow-discrete;
+  }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    dialog[open] { opacity: 0; transform: translateY(8px) scale(.96); }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+  @supports not (transition-behavior: allow-discrete) {
+    dialog[open] { animation: dock-in 240ms var(--ease-out); }
+  }
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip; block-size: 0; opacity: 0;
+    transition: block-size 190ms var(--ease-exit), opacity 140ms var(--ease-exit), content-visibility 190ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; transition-duration: 330ms, 210ms, 330ms; transition-timing-function: var(--spring-glide); }
+  .theme-btn svg { animation: mode-in 300ms var(--spring-pop); }
+  @keyframes mode-in { from { opacity: .4; rotate: -35deg; scale: .8; } }
+  .user-pill:active { scale: .97; }
 }
 
 /* 围观（连票都没有）时没有步骤可走 */
@@ -608,10 +653,11 @@ body[data-public="1"] .rail { display: none; }
 /* ---------------- 减少动态效果 ---------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+  .brand:hover .brand-mark { rotate: none; }
+  details::details-content { transition: none !important; }
+  *, *::before, *::after, dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

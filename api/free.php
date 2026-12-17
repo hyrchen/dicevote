@@ -5,7 +5,7 @@
 require_once __DIR__ . '/lib.php';
 
 $pdo = dicevote_db();
-$poll = dicevote_require_poll($pdo);
+$poll = dicevote_require_poll($pdo, 'time');
 $me = dicevote_require_player($pdo, $poll);
 
 if ($me['kind'] !== DICEVOTE_KIND_INVITE) {
@@ -21,7 +21,12 @@ foreach (dicevote_decode_str_list($body['slots'] ?? null) as $key) {
     }
 }
 
-$stmt = $pdo->prepare('UPDATE players SET free = ? WHERE id = ?');
+if ($poll['type'] === 'time' && !$slots) {
+    dicevote_fail('EMPTY_TIME', '至少选择一个有空的时段。');
+}
+$stmt = $pdo->prepare($poll['type'] === 'time'
+    ? 'UPDATE players SET free = ?, submitted_at = NOW() WHERE id = ?'
+    : 'UPDATE players SET free = ? WHERE id = ?');
 $stmt->execute([json_encode($slots), (int) $me['id']]);
 
 $me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());

@@ -1,16 +1,5 @@
 <?php
-/**
- * 入口：三个路由都在这里分发。
- *
- *   /                      没有指定日期，跳到最近一场；一场都没有就去后台
- *   /admin                 后台
- *   /p/<日期>/             结果页（围观）
- *   /p/<日期>/<令牌>/      投票页，令牌决定你是受邀还是普通
- *
- * api/ 下的接口和 install.php 是独立入口，服务器会直接执行，不经过这里。
- * 接口自己用 ?d=&t= 传参，跟页面地址无关。
- */
-
+/** 首页、后台、按日期和类型定位的投票页。 */
 // 本地 php -S 时让已有文件直接返回；线上由 nginx 的 try_files 负责。
 if (PHP_SAPI === 'cli-server') {
     $file = __DIR__ . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
@@ -28,17 +17,13 @@ if (preg_match('#^/admin/?$#', $path)) {
     exit;
 }
 
-// /p/<日期>、/p/<日期>/、/p/<日期>/<令牌>/ 都走这里
-if (preg_match('#^/p/(\d{4}-\d{2}-\d{2})(?:/(?:inv|gst)-[a-z0-9]+)?/?$#', $path, $m)) {
-    $_GET['d'] = $m[1];
+if (preg_match(DICEVOTE_ROUTE, $path, $m)) {
     require __DIR__ . '/views/poll.php';
     exit;
 }
 
-// 根路径：跳到最近一场；一场都没有就去后台
 if ($path === '/') {
-    $poll = dicevote_poll_latest(dicevote_db());
-    header('Location: ' . ($poll ? '/p/' . $poll['poll_date'] . '/' : '/admin'), true, 302);
+    require __DIR__ . '/views/home.php';
     exit;
 }
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * 部署配置：只放数据库连接和后台口令，都可以用同名环境变量覆盖。
- * 标题、计分、游戏清单这些都写在代码里（见 api/bootstrap.php、api/games.php），要改直接改代码。
+ * 计分常量见 api/bootstrap.php，游戏清单在后台维护。
  * 数据库不存在时，先跑一次 install.php。
  */
 

@@ -1,11 +1,11 @@
 <?php
 /**
- * 游戏清单。id 上线后不要改，数据库里存的是 id。
+ * 安装预设。id 上线后不要改，数据库里存的是 id。
  * genre 只写类型，不写「多人 / 合作」这种人人都有的标签。
  * art 是 Steam 商店页的实机截图（assets/games/），空数组表示没有截图，前端画占位图。
  */
 
-function dicevote_games(): array
+function dicevote_presets(): array
 {
     static $games = null;
     if ($games !== null) {
@@ -151,14 +151,4 @@ function dicevote_games(): array
     ];
 
     return $games;
-}
-
-/** 给前端的列表形态 */
-function dicevote_games_list(): array
-{
-    $out = [];
-    foreach (dicevote_games() as $id => $game) {
-        $out[] = ['id' => $id] + $game;
-    }
-    return $out;
 }

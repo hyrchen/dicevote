@@ -1,0 +1,219 @@
+body { background: var(--bg); color: var(--fg); font-family: var(--font); margin: 0; }
+.wrap { max-width: 940px; margin: 0 auto; padding: 32px 22px 90px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.head-actions { display: flex; align-items: center; gap: 10px; }
+.head h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+
+.card { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.card + .card { margin-top: 18px; }
+.card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.count { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--fg-3); }
+
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#key { flex: 1; min-width: 0; }
+.row input, .fields input, .fields select, .create-fields input, .create-fields select {
+  height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel-2); color: var(--fg); font: inherit; font-size: 16px;
+}
+.row input:focus-visible { outline: 2px solid var(--acid); outline-offset: 1px; }
+
+.login { max-width: 420px; margin: 14vh auto 0; }
+.hint { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: var(--fg-3); }
+code { padding: 1px 5px; border-radius: 4px; background: rgba(var(--lift-rgb), .07); font-family: var(--mono); font-size: 12px; }
+
+.poll { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); }
+.poll + .poll { margin-top: 12px; }
+.poll-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.poll-date { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+.poll-meta { margin: 6px 0 0; font-size: 13px; color: var(--fg-2); }
+
+.links { display: grid; gap: 8px; margin-top: 12px; }
+.link { display: flex; gap: 8px; align-items: center; }
+.link .tag { flex: none; width: 44px; font-size: 13px; color: var(--fg-3); }
+.link-token { display: none; flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link input {
+  flex: 1; min-width: 0; height: 52px; padding: 0 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel); color: var(--fg-2); font-family: var(--mono); font-size: 12px;
+}
+
+/* 这一排按钮贴着卡片左边起头：整组左移抵消第一个按钮的内边距，
+   而不是把第一个按钮的 padding-left 清零——那样 hover 背景圆会缺一块，
+   看着像光斑跑偏。 */
+.poll-actions {
+  display: flex; gap: 8px; margin-top: 12px; margin-left: -10px; flex-wrap: wrap;
+}
+.poll-actions .btn { padding: 0 10px; }
+
+/* 投票人：单独的弹层，不动列表布局 */
+.players-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(80vh, 720px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel-3);
+  color: var(--fg);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+.players-sheet:not([open]) { display: none; }
+.players-sheet:focus, .players-sheet:focus-visible { outline: none; }
+.players-sheet::backdrop { background: var(--backdrop); }
+
+.players-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 20px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.players-title { margin: 0; font-size: 17px; font-weight: 700; }
+.players-meta { margin: 5px 0 0; font-size: 12.5px; color: var(--fg-3); }
+.players-top .btn { flex: none; height: 38px; padding: 0 10px; font-size: 14px; }
+
+.players-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 20px 20px; }
+.players-head { margin: 14px 0 4px; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--fg-3); }
+.players-head:first-child { margin-top: 2px; }
+.players-empty { margin: 14px 0; font-size: 13px; color: var(--fg-3); }
+.player { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.player:last-child { border-bottom: 0; }
+.player-seat { flex: none; width: 28px; font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
+.player-name { flex: 0 0 auto; max-width: 7em; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-what { flex: 1; min-width: 0; font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player .btn { flex: none; height: 34px; padding: 0 8px; font-size: 13px; }
+
+@media (max-width: 640px) {
+  .players-sheet { width: calc(100vw - 20px); max-height: 85vh; }
+  .players-top { padding: 16px 16px 12px; }
+  .players-body { padding: 4px 16px 16px; }
+  /* 窄屏把详情折到名字下面，删掉只剩名字会看不出交没交 */
+  .player {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "seat name btn"
+      ". what btn";
+    align-items: center;
+    column-gap: 8px;
+    padding: 8px 0;
+  }
+  .player-seat { grid-area: seat; width: auto; }
+  .player-name { grid-area: name; max-width: none; }
+  .player-what { grid-area: what; white-space: normal; line-height: 1.45; }
+  .player .btn { grid-area: btn; }
+}
+
+/* 窄屏放不下整天 URL：换成令牌一行，三行才分得清 */
+@media (max-width: 720px) {
+  .link input { display: none; }
+  .link-token { display: block; padding: 4px 0; }
+  .link .tag { width: 38px; }
+}
+
+/* 破坏性操作的确认，用页面内的弹层，不用浏览器原生 confirm */
+.confirm {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel-3);
+  color: var(--fg);
+  box-shadow: var(--shadow-2);
+}
+.confirm::backdrop { background: var(--backdrop); }
+/* 焦点落在弹层自身是为了不框住某个按钮，所以弹层自己也不画焦点环 */
+.confirm:focus,
+.confirm:focus-visible { outline: none; }
+.confirm-form { display: grid; gap: 18px; padding: 22px; }
+.confirm-text { margin: 0; font-size: 16px; line-height: 1.6; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.confirm-actions .btn { height: 44px; padding: 0 16px; }
+
+.pager {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line);
+}
+.pager-info { font-family: var(--mono); font-size: 13px; color: var(--fg-2); min-width: 96px; text-align: center; }
+
+.tabs { display: flex; gap: 22px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  background: none; border: 0; border-bottom: 3px solid transparent;
+  color: var(--fg-2); font-weight: 700; padding: 8px 4px 12px; cursor: pointer;
+}
+.tabs button[aria-pressed="true"] { color: var(--fg); border-color: var(--acid-text); }
+.tabs button { transition: color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 120ms var(--ease-out); }
+.tabs button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: no-preference) {
+  #pollPanel, #gamePanel, .login { transition: opacity 190ms var(--ease-out), translate 290ms var(--spring-glide); }
+  @starting-style {
+    #pollPanel, #gamePanel, .login { opacity: .4; translate: 0 10px; }
+    #pollPanel[data-direction="back"] { translate: -14px 0; }
+    #gamePanel[data-direction="next"] { translate: 14px 0; }
+  }
+  #gameChoices label { transition: color 160ms var(--ease-out); }
+  #gameChoices label:has(:checked) { color: var(--fg); }
+  #gameChoices input:active { scale: .92; }
+  .poll:focus-within { border-color: var(--line-2); }
+}
+.create-fields, .fields { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#createForm { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+#createBtn { align-self: end; }
+input::placeholder { color: var(--fg-3); opacity: 1; }
+.game-row strong { font-weight: 500; }
+.game-row .state.active { color: var(--fg-2); }
+.create-fields { grid-column: 1 / -1; grid-template-columns: 190px 160px 1fr; align-items: end; }
+.create-fields label, .fields label {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; color: var(--fg-2); min-width: 0;
+}
+.create-fields input, .fields input, select { width: 100%; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+#choices { margin-top: 16px; font-size: 14px; color: var(--fg-2); }
+#choices summary { cursor: pointer; }
+#gameChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 4px 12px; }
+#gameChoices label { display: flex; gap: 8px; align-items: center; min-height: 36px; overflow-wrap: anywhere; cursor: pointer; }
+#gameChoices input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--acid-text); }
+.poll-title { flex-basis: 100%; overflow-wrap: anywhere; }
+.state { font-size: 14px; color: var(--fg-3); }
+.state.active { color: var(--acid-text); }
+.link.manual input { display: block; }
+.link.manual .link-token { display: none; }
+#gamePanel .card-head, .editor .card-head { align-items: center; margin-bottom: 12px; }
+#gamePanel h2 { margin: 0; }
+.game-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.game-row .btn, #choices .btn, .editor .card-head .btn, .award .btn { height: 40px; padding: 0 12px; font-size: 14px; }
+.editor { width: min(640px, calc(100vw - 24px)); max-height: 90dvh; }
+.editor .players-body { padding-top: 16px; overscroll-behavior: contain; }
+.editor .confirm-actions { padding: 12px 16px; border-top: 1px solid var(--line); }
+.fields input, .fields select { height: 44px; }
+.editor .card-head { margin: 14px 0 0; }
+.award { padding: 12px 0; border-top: 1px solid var(--line); }
+.award .btn { justify-self: start; }
+@media (max-width: 820px) {
+  #createForm { grid-template-columns: minmax(0, 1fr); }
+  .create-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .create-fields label:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 20px 12px 60px; }
+  .head { margin-bottom: 14px; }
+  .card, .poll { padding: 14px; }
+  .create-fields, .fields { gap: 12px 8px; }
+  .create-fields input, .create-fields select, .fields input, .fields select { padding: 0 8px; }
+  .game-row { gap: 6px; }
+  .link .btn, .game-row .btn, .poll-actions .btn, .pager .btn { font-size: 14px; height: 42px; padding: 0 8px; }
+  .pager { gap: 4px; }
+  .poll-date { font-size: 16px; }
+  .game-row .state { font-size: 12px; }
+  .card-head { flex-wrap: wrap; gap: 0 8px; }
+  .card-head > .count { margin-bottom: 12px; }
+}
+@media (max-width: 400px) {
+  .create-fields, .fields { grid-template-columns: minmax(0, 1fr); }
+  .game-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .game-row > div { grid-column: 1 / -1; }
+}

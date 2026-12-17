@@ -94,7 +94,7 @@ function dicevote_price_snapshot(PDO $pdo, bool $force = false): array
     }
 
     $appids = [];
-    foreach (dicevote_games() as $game) {
+    foreach (dicevote_games($pdo) as $game) {
         if (!empty($game['appid'])) {
             $appids[] = (int) $game['appid'];
         }

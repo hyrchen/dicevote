@@ -1,19 +1,5 @@
 <?php
-/**
- * 后台接口。先 login 换 cookie，之后的动作认这个 cookie。
- *
- * action=login          {key}
- * action=logout
- * action=list           {page}
- * action=create         {date}
- * action=reset          {date}               清空这一天的所有票
- * action=delete_poll    {date}               连这一场投票一起删掉
- * action=players        {date}               这一场的投票人名单
- * action=remove_player  {date, seat}         删掉某个人的票
- * action=rotate_token   {date, kind}         换掉受邀或普通的链接令牌
- *
- * 除 logout 外都回一页投票：{polls, page, pages, total}。
- */
+/** 场次操作按 date + type 定位。游戏库管理与场次共用登录态。 */
 require_once __DIR__ . '/lib.php';
 
 $pdo = dicevote_db();
@@ -46,32 +32,47 @@ if ($action === 'list') {
     dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page));
 }
 
+if (in_array($action, ['games', 'game_save', 'game_toggle'], true)) {
+    dicevote_manage_games($pdo, $action, $body);
+}
+
+$type = is_string($body['type'] ?? null) ? $body['type'] : '';
+if ($action === 'set_status') {
+    $poll = dicevote_admin_poll($pdo, $date, $type);
+    $status = $body['status'] ?? null;
+    if (!in_array($status, ['open', 'closed'], true)) {
+        dicevote_fail('BAD_STATUS', '请选择开启或关闭。');
+    }
+    $pdo->prepare('UPDATE rounds SET status = ? WHERE id = ?')->execute([$status, $poll['id']]);
+    dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page));
+}
+
 if ($action === 'create') {
-    $poll = dicevote_poll_create($pdo, $date);
+    $poll = dicevote_poll_create($pdo, $date, $type, $body);
     // 新建的这一场按日期倒序排在第几页，就翻到那一页
-    $page = dicevote_admin_page_of($pdo, (string) $poll['poll_date']);
+    $page = dicevote_admin_page_of($pdo, $date, $type);
     dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page) + ['created' => (string) $poll['poll_date']]);
 }
 
 if ($action === 'reset') {
-    $poll = dicevote_admin_poll($pdo, $date);
+    $poll = dicevote_admin_poll($pdo, $date, $type);
     dicevote_poll_reset($pdo, $poll);
     dicevote_respond(['ok' => true] + dicevote_admin_page($pdo, $page) + ['players' => dicevote_admin_players($pdo, $poll)]);
 }
 
 if ($action === 'delete_poll') {
-    $poll = dicevote_admin_poll($pdo, $date);
+    $poll = dicevote_admin_poll($pdo, $date, $type);
     dicevote_poll_delete($pdo, $poll);
     dicevote_respond(['ok' => true, 'deleted' => $date] + dicevote_admin_page($pdo, $page));
 }
 
 if ($action === 'players') {
-    $poll = dicevote_admin_poll($pdo, $date);
+    $poll = dicevote_admin_poll($pdo, $date, $type);
     dicevote_respond(['ok' => true, 'players' => dicevote_admin_players($pdo, $poll)]);
 }
 
 if ($action === 'remove_player') {
-    $poll = dicevote_admin_poll($pdo, $date);
+    $poll = dicevote_admin_poll($pdo, $date, $type);
     $seat = isset($body['seat']) && is_int($body['seat']) ? $body['seat'] : 0;
     if ($seat < 1) {
         dicevote_fail('BAD_SEAT', '这个人不在这一场里。', 404);
@@ -87,10 +88,10 @@ if ($action === 'remove_player') {
 }
 
 if ($action === 'rotate_token') {
-    $poll = dicevote_admin_poll($pdo, $date);
+    $poll = dicevote_admin_poll($pdo, $date, $type);
     $kind = isset($body['kind']) && is_string($body['kind']) ? $body['kind'] : '';
-    if ($kind !== 'invite' && $kind !== 'guest') {
-        dicevote_fail('BAD_KIND', '只有受邀和普通两种链接。', 400);
+    if ($kind !== 'invite' && ($kind !== 'guest' || $type === 'time')) {
+        dicevote_fail('BAD_KIND', '本场没有这种链接。', 400);
     }
 
     // 只换链接令牌，不动已经领过票的人：他们的身份在自己的浏览器里
@@ -107,9 +108,9 @@ dicevote_fail('UNKNOWN_ACTION', '没这个操作。');
 /* ---------------- 列表 ---------------- */
 
 /** 取某一场，没有就 404 */
-function dicevote_admin_poll(PDO $pdo, string $date): array
+function dicevote_admin_poll(PDO $pdo, string $date, string $type): array
 {
-    $poll = $date !== '' ? dicevote_poll_by_date($pdo, $date) : null;
+    $poll = $date !== '' ? dicevote_poll_by_date($pdo, $date, $type) : null;
     if (!$poll) {
         dicevote_fail('NO_POLL', ($date !== '' ? $date : '这一天') . ' 没有投票。', 404);
     }
@@ -117,10 +118,10 @@ function dicevote_admin_poll(PDO $pdo, string $date): array
 }
 
 /** 某一天的投票按日期倒序排在哪一页 */
-function dicevote_admin_page_of(PDO $pdo, string $date): int
+function dicevote_admin_page_of(PDO $pdo, string $date, string $type): int
 {
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM rounds WHERE poll_date > ?');
-    $stmt->execute([$date]);
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM rounds WHERE poll_date > ? OR (poll_date = ? AND type > ?)');
+    $stmt->execute([$date, $date, $type]);
     return intdiv((int) $stmt->fetchColumn(), DICEVOTE_ADMIN_PAGE_SIZE) + 1;
 }
 
@@ -131,7 +132,7 @@ function dicevote_admin_page(PDO $pdo, int $page): array
     $pages = max(1, (int) ceil($total / DICEVOTE_ADMIN_PAGE_SIZE));
     $page = min(max(1, $page), $pages);
 
-    $stmt = $pdo->prepare('SELECT * FROM rounds ORDER BY poll_date DESC LIMIT ? OFFSET ?');
+    $stmt = $pdo->prepare('SELECT * FROM rounds ORDER BY poll_date DESC, type DESC LIMIT ? OFFSET ?');
     $stmt->bindValue(1, DICEVOTE_ADMIN_PAGE_SIZE, PDO::PARAM_INT);
     $stmt->bindValue(2, ($page - 1) * DICEVOTE_ADMIN_PAGE_SIZE, PDO::PARAM_INT);
     $stmt->execute();
@@ -166,16 +167,20 @@ function dicevote_admin_page(PDO $pdo, int $page): array
 function dicevote_admin_poll_row(array $poll, array $counts): array
 {
     $date = (string) $poll['poll_date'];
-    $base = dicevote_base_url() . '/p/' . $date . '/';
+    $base = dicevote_base_url() . dicevote_public_path($poll);
 
     return [
         'date'      => $date,
+        'type'      => $poll['type'],
+        'title'     => $poll['title'],
+        'status'    => $poll['status'],
+        'game_ids'  => dicevote_decode_list($poll['game_ids']),
         'invite'    => (int) ($counts['invite'] ?? 0),
         'guest'     => (int) ($counts['guest'] ?? 0),
         'submitted' => (int) ($counts['submitted'] ?? 0),
         'links'     => [
             'invite' => $base . $poll['invite_token'] . '/',
-            'guest'  => $base . $poll['guest_token'] . '/',
+            'guest'  => $poll['type'] === 'time' ? null : $base . $poll['guest_token'] . '/',
             'public' => $base,
         ],
     ];

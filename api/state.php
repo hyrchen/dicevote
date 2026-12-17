@@ -6,7 +6,7 @@
 require_once __DIR__ . '/lib.php';
 
 $pdo = dicevote_db();
-$poll = dicevote_require_poll($pdo);
+$poll = dicevote_require_poll($pdo, 'read');
 $kind = dicevote_token_kind($poll, dicevote_request_token());
 $me = dicevote_find_player($pdo, (int) $poll['id'], dicevote_token());
 

@@ -1,68 +1,44 @@
-/* ============================================================
-   接口封装 + 本机身份
-
-   身份按「哪一天 + 哪种票」分开存：
-     dicevote_token:2026-12-12:inv   受邀
-     dicevote_token:2026-12-12:gst   普通
-   所以一个浏览器可以同时是 12/12 的受邀者、12/13 的普通人，
-   甚至同一天开两个标签，一个受邀一个普通，互不覆盖。
-
-   权限只由链接给：inv- 开头的就是受邀，gst- 开头的就是普通。
-   链接被后台重置之后（令牌对不上），才退回本机存过的身份，
-   已经领过票的人不会被赶出去。
-   ============================================================ */
+/* 身份、进度和草稿按日期、投票类型、票种隔离。围观链接不读取本机身份。 */
 (function (global) {
   'use strict';
 
   var BOOT = global.DICEVOTE_BOOT || {};
   var DATE = BOOT.date || '';
+  var TYPE = BOOT.type || 'both';
   var LINK = BOOT.token || '';
   var LINK_KIND = LINK.indexOf('inv-') === 0 ? 'inv' : (LINK.indexOf('gst-') === 0 ? 'gst' : '');
 
-  /** 当前用的身份槽：inv / gst。链接失效时由本机存的令牌决定。 */
-  var kind = LINK_KIND;
-
-  function readStore(base, slot) {
-    try { return localStorage.getItem(base + ':' + DATE + ':' + slot) || ''; } catch (e) { return ''; }
+  function scope(base) {
+    return base + ':' + DATE + ':' + TYPE + ':' + (LINK_KIND || 'public');
   }
+
+  function readStore(base) {
+    if (!LINK_KIND) return '';
+    try { return localStorage.getItem(scope(base)) || ''; }
+    catch (e) { console.warn('无法读取投票记录', e); return ''; }
+  }
+
   function writeStore(base, value) {
-    if (!kind) return;
+    if (!LINK_KIND) return;
     try {
-      var key = base + ':' + DATE + ':' + kind;
-      if (value) localStorage.setItem(key, value);
-      else localStorage.removeItem(key);
-    } catch (e) { /* 隐私模式下存不了，本页照常用 */ }
+      if (value) localStorage.setItem(scope(base), value);
+      else localStorage.removeItem(scope(base));
+    } catch (e) { console.warn('无法保存投票记录', e); }
   }
 
-  // 令牌：先按链接给的身份找；链接失效就两个槽都试一遍
-  var token = '';
-  var slots = LINK_KIND ? [LINK_KIND] : ['inv', 'gst'];
-  for (var i = 0; i < slots.length && !token; i++) {
-    token = readStore('dicevote_token', slots[i]);
-    if (token) kind = slots[i];
-  }
+  var token = readStore('dicevote_token');
 
-  function setToken(value) {
-    token = value || '';
-    writeStore('dicevote_token', token);
-  }
-
-  /** 走到第几步，也是按日期和身份分开记，换一场不会串 */
   function progress() {
-    return kind ? readStore('dicevote_progress', kind) : '';
+    return readStore('dicevote_progress');
   }
   function setProgress(value) {
     writeStore('dicevote_progress', value);
   }
 
-  /** 给 vote.js 用：同一场、同一身份下的草稿键 */
-  function scope(base) {
-    return base + ':' + DATE + ':' + (kind || 'none');
-  }
-
   function apiUrl(path) {
     var query = [];
     if (DATE) query.push('d=' + encodeURIComponent(DATE));
+    query.push('k=' + encodeURIComponent(TYPE));
     if (LINK) query.push('t=' + encodeURIComponent(LINK));
     return '/api/' + path + (query.length ? '?' + query.join('&') : '');
   }
@@ -92,13 +68,16 @@
   }
 
   global.API = {
+    publicUrl: location.origin + '/p/' + encodeURIComponent(DATE) + '/' + encodeURIComponent(TYPE) + '/',
+    hasLink: !!LINK_KIND,
     state: function () { return request('state.php', null, 'GET'); },
     join: function (name) {
       return request('join.php', { name: name }).then(function (data) {
         if (data.token) {
-          // 按服务端认定的票种入槽，链接和票种永远一致
-          kind = data.me && data.me.kind === 'guest' ? 'gst' : 'inv';
-          setToken(data.token);
+          token = data.token;
+          writeStore('dicevote_token', token);
+          writeStore('dicevote_draft', '');
+          setProgress('');
         }
         return data;
       });

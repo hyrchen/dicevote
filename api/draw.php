@@ -6,7 +6,7 @@
 require_once __DIR__ . '/lib.php';
 
 $pdo = dicevote_db();
-$poll = dicevote_require_poll($pdo);
+$poll = dicevote_require_poll($pdo, 'game');
 $me = dicevote_require_player($pdo, $poll);
 
 if ($me['kind'] !== DICEVOTE_KIND_INVITE) {
@@ -21,7 +21,7 @@ if (count(dicevote_decode_list($me['drawn'])) === DICEVOTE_POOL && !$again) {
 
 $excluded = dicevote_decode_list($me['excluded']);
 $pool = [];
-foreach (array_keys(dicevote_games()) as $gameId) {
+foreach (dicevote_decode_list($poll['game_ids']) as $gameId) {
     if (!in_array($gameId, $excluded, true)) {
         $pool[] = $gameId;
     }

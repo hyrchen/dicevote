@@ -1,15 +1,12 @@
 /* ============================================================
    投票页：领票 → 划掉 → 心头好 → 抽签 → 时间 → 结果
-   受邀的人走完五步，普通用户只有「挑想看的」和结果两步。
+   按场次类型和票种生成步骤，公开或关闭的场次只展示结果。
    分数在服务端算，页面上只有总分和每个人给了多少。
    ============================================================ */
 (function () {
   'use strict';
 
   var $ = UI.$, el = UI.el, clear = UI.clear;
-
-  /** 每一步的「上一步」 */
-  var BACK = { favorite: 'exclude', draw: 'favorite', time: 'draw', done: 'time' };
 
   var S = {
     data: null,
@@ -111,36 +108,45 @@
   function load() {
     API.state().then(function (data) {
       applyState(data);
+      if (canVote() && data.me) restoreDraft();
       renderBrand();
       renderTopbar();
       go(decideView(), true);
-      refreshPrices();
+      if (canVote() && data.round.type !== 'time') refreshPrices();
     }).catch(showBootError);
   }
 
-  /** 打开页面时该停在第几步 */
-  function decideView() {
-    var data = S.data;
-
-    // 链接被后台重置过时 round.kind 是空的，但本机可能还存着自己的票。
-    // 有票就按票种放行，别把已经领过票的人挡在外面。
-    var kind = data.round.kind || (data.me ? data.me.kind : null);
-    if (!kind) return 'done';                       // 真的没票：围观
-    if (!data.me) return 'join';
-    if (data.me.kind === 'guest') return data.me.submitted ? 'done' : 'favorite';
-
-    var step = API.progress();
-    var hasPicks = data.me.picks.length === data.config.pool;
-    if (hasPicks) return step === 'time' ? 'time' : 'done';
-    if (step === 'time' || step === 'draw' || step === 'favorite') return step;
-    return 'exclude';
+  function canVote() {
+    if (!S.data || !API.hasLink || S.data.round.status !== 'open') return false;
+    var kind = S.data.me ? S.data.me.kind : S.data.round.kind;
+    return kind === 'invite' || (kind === 'guest' && S.data.round.type !== 'time');
   }
 
-  /**
-   * 勾选还没点下一步时的草稿。
-   * 手机上一刷新、从微信切回来重开，选好的东西就没了，先存在浏览器里兜住。
-   * 按「哪一天 + 哪种票」分开存，同一个浏览器投两场不会互相覆盖。
-   */
+  function handleClosed(err) {
+    if (err.code !== 'POLL_CLOSED') return false;
+    S.data = Object.assign({}, S.data, { round: Object.assign({}, S.data.round, { status: 'closed' }) });
+    renderTopbar();
+    go('done');
+    UI.toast('投票已关闭，本次修改未保存。', { bad: true });
+    poll();
+    return true;
+  }
+
+  function decideView() {
+    if (!canVote()) return 'done';
+    var me = S.data.me;
+    if (!me) return 'join';
+    if (isGuest()) return me.submitted ? 'done' : 'favorite';
+
+    var step = API.progress();
+    if (S.data.round.type === 'time') return me.submitted && step !== 'time' ? 'done' : 'time';
+    if (step === 'exclude' || step === 'favorite') return step;
+    if (step === 'draw' && me.favorites.length) return step;
+    if (!me.submitted) return 'exclude';
+    return step === 'time' && S.data.round.type === 'both' ? 'time' : 'done';
+  }
+
+  // 草稿只在首次载入时恢复，不覆盖保存成功后的服务端状态。
   function draftKey() {
     return API.scope('dicevote_draft');
   }
@@ -149,23 +155,31 @@
     if (!S.data || !S.data.me) return;
     try {
       localStorage.setItem(draftKey(), JSON.stringify({
+        seat: S.data.me.seat,
+        step: S.view,
+        free: S.free,
         excluded: S.excluded,
         favorites: S.favorites
       }));
-    } catch (e) { /* 存不了就算了 */ }
+    } catch (e) { console.warn('无法保存投票草稿', e); }
   }
 
-  function readDraft() {
-    try {
-      var raw = localStorage.getItem(draftKey());
-      if (!raw) return null;
-      var draft = JSON.parse(raw);
-      return draft && typeof draft === 'object' ? draft : null;
-    } catch (e) { return null; }
+  function restoreDraft() {
+    var draft;
+    try { draft = JSON.parse(localStorage.getItem(draftKey())); }
+    catch (e) { console.warn('无法读取投票草稿', e); return; }
+    if (!draft || draft.seat !== S.data.me.seat || draft.step !== decideView()) return;
+    if (draft.step === 'time' && Array.isArray(draft.free)) {
+      S.free = S.data.time.times.filter(function (t) { return draft.free.indexOf(t) !== -1; });
+      S.dirty = true;
+    } else if (draft.step === 'exclude' || draft.step === 'favorite') {
+      if (Array.isArray(draft.excluded)) S.excluded = draft.excluded.filter(function (id) { return S.games[id]; });
+      if (Array.isArray(draft.favorites)) S.favorites = draft.favorites.filter(function (id) { return S.games[id]; });
+    }
   }
 
   function clearDraft() {
-    try { localStorage.removeItem(draftKey()); } catch (e) { /* 同上 */ }
+    try { localStorage.removeItem(draftKey()); } catch (e) { console.warn('无法清除投票草稿', e); }
   }
 
   function applyState(data) {
@@ -179,13 +193,7 @@
       S.favorites = data.me.favorites.slice();
       S.drawn = data.me.drawn.slice();
       S.free = data.me.free.slice();
-
-      // 服务端还没存过勾选时，把浏览器里的草稿接回来
-      var draft = readDraft();
-      if (draft && draft.date === data.round.date && !data.me.picks.length) {
-        if (!S.excluded.length && Array.isArray(draft.excluded)) S.excluded = draft.excluded;
-        if (!S.favorites.length && Array.isArray(draft.favorites)) S.favorites = draft.favorites;
-      }
+      S.dirty = false;
     }
     if (data.prices) S.prices = data.prices;
   }
@@ -203,7 +211,11 @@
     if (round.submitted) parts.push('已有 ' + round.submitted + ' 票');
 
     // 还没领票时 me 是空的，身份要看链接里的令牌
-    if (round.kind === 'invite') {
+    if (round.type === 'time') {
+      parts.push('领完票至少选一个有空的时段');
+    } else if (round.kind === 'invite' && round.type === 'game') {
+      parts.push('领完票要挑心头好、抽签');
+    } else if (round.kind === 'invite') {
       parts.push('领完票要挑心头好、抽签、再填时间');
     } else if (round.kind === 'guest') {
       parts.push('挑三个想看的就行');
@@ -212,9 +224,7 @@
     els.joinLede.textContent = parts.join('，') + '。';
   }
 
-  /* ---------------- 进度条 ----------------
-     受邀五步，普通用户只有两步。以前所有人共用一份写死的五步，
-     普通用户看到「划掉」和「抽签」会觉得莫名其妙，所以按票种现算。 */
+  /* ---------------- 进度条 ---------------- */
   var RAILS = {
     invite: [
       ['exclude', '划掉'],
@@ -229,8 +239,17 @@
     ]
   };
 
+  function stepsForPoll() {
+    if (isGuest()) return RAILS.guest;
+    var type = S.data.round.type;
+    return RAILS.invite.filter(function (step) {
+      if (type === 'time') return step[0] === 'time' || step[0] === 'done';
+      return type !== 'game' || step[0] !== 'time';
+    });
+  }
+
   function renderRail(active) {
-    var steps = RAILS[isGuest() ? 'guest' : 'invite'];
+    var steps = stepsForPoll();
     var here = -1;
     steps.forEach(function (step, index) { if (step[0] === active) here = index; });
 
@@ -248,6 +267,10 @@
   }
 
   function go(view, first) {
+    var previousView = S.view;
+    if (!canVote()) view = 'done';
+    else if (S.data.me) API.setProgress(view);
+    if (view === 'time' && S.free.some(function (key) { return key < '18:00'; })) S.timeScope = 'all';
     if (!first && S.view === view) {
       renderView();
       return;
@@ -263,6 +286,10 @@
     document.body.dataset.view = view;
 
     renderView();
+    var steps = stepsForPoll();
+    var previousIndex = steps.findIndex(function (step) { return step[0] === previousView; });
+    var nextIndex = steps.findIndex(function (step) { return step[0] === view; });
+    next.dataset.direction = previousIndex >= 0 && nextIndex >= 0 && nextIndex < previousIndex ? 'back' : 'next';
     UI.replay(next, 'view-enter');
     window.scrollTo({ top: 0, behavior: 'auto' });
     schedulePoll();
@@ -278,8 +305,6 @@
       renderRail('done');
       renderDone();
       setDock(isInvited() ? dockDone() : null);
-      // 只有连票都没有的围观才是「没有步骤」；普通用户有自己的两步
-      document.body.dataset.public = S.data.round.kind ? '0' : '1';
     }
   }
 
@@ -294,7 +319,7 @@
   }
 
   function setDock(cfg) {
-    if (!cfg) {
+    if (!cfg || !canVote()) {
       els.dock.hidden = true;
       // 没有底栏时页面底部不用留那一截，否则领票页会空出一大片
       document.body.dataset.dock = '0';
@@ -303,11 +328,17 @@
     els.dock.hidden = false;
     document.body.dataset.dock = '1';
 
-    var prev = isInvited() ? BACK[S.view] : null;
+    var steps = stepsForPoll();
+    var index = steps.findIndex(function (step) { return step[0] === S.view; });
+    var prev = isInvited() && index > 0 && !(S.view === 'done' && S.data.round.type === 'time')
+      ? steps[index - 1][0] : null;
+    els.dockBack.disabled = S.busy || S.spinning;
+    els.dockAlt.disabled = S.busy || S.spinning;
     els.dockBack.hidden = !prev;
     els.dockBack.onclick = prev ? function () { go(prev); } : null;
 
-    els.dockNote.innerHTML = cfg.note || '';
+    clear(els.dockNote);
+    if (cfg.note) els.dockNote.appendChild(cfg.note);
     els.dockLabel.textContent = cfg.label || '继续';
     els.dockBtn.disabled = !!cfg.disabled || S.busy;
     els.dockBtn.onclick = cfg.action || null;
@@ -335,10 +366,16 @@
 
   function renderTopbar() {
     var round = S.data.round;
-    els.seatSubmitted.textContent = String(round.submitted);
+    UI.countUp(els.seatSubmitted, round.submitted, 300);
     els.seatCount.title = '受邀 ' + round.invite + ' 人，普通 ' + round.guest + ' 人';
 
-    var me = S.data.me;
+    var writable = canVote();
+    document.body.dataset.public = writable ? '0' : '1';
+    var note = $('#readOnlyNote');
+    note.hidden = writable;
+    note.textContent = round.status === 'closed' ? '投票已关闭，仅可查看结果。' : '围观中，仅可查看结果。';
+    if (!writable && els.renameDialog.open) els.renameDialog.close();
+    var me = writable && S.data.me;
     els.userPill.hidden = !me;
     els.seatCount.hidden = !!me;
     if (me) els.userName.textContent = me.name;
@@ -349,12 +386,12 @@
   function bindJoin() {
     // 复制的是去掉令牌的围观地址，不会把自己的投票权转出去
     els.joinCopy.addEventListener('click', function () {
-      var page = location.pathname.replace(/\/(?:inv|gst)-[a-z0-9]+\/?$/, '/');
-      UI.copy(location.origin + page);
+      UI.copy(API.publicUrl);
     });
 
     els.joinForm.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (!canVote() || els.joinBtn.disabled) return;
       var name = els.joinName.value.trim();
       if (!name.length || name.length > 12) {
         els.joinName.setAttribute('aria-invalid', 'true');
@@ -369,11 +406,11 @@
 
       API.join(name).then(function (data) {
         applyState(data);
-        API.setProgress(data.me.kind === 'guest' ? 'favorite' : 'exclude');
         renderTopbar();
         UI.burst($('.brand-mark'), 14);
         go(decideView());
       }).catch(function (err) {
+        if (handleClosed(err)) return;
         UI.toast(err.message || '没拿到票，再试一次。', { bad: true });
       }).then(function () {
         els.joinBtn.disabled = false;
@@ -460,11 +497,12 @@
       if (game.art.length) {
         media.appendChild(el('img', { class: 'gshot a', src: game.art[0], alt: '', loading: 'lazy', decoding: 'async' }));
         if (game.art[1]) {
+          media.classList.add('has-alt');
           media.appendChild(el('img', { class: 'gshot b', src: game.art[1], alt: '', loading: 'lazy', decoding: 'async' }));
         }
       } else {
         media.appendChild(el('span', { class: 'gcard-fallback' }, [
-          el('b', { text: game.en.split(' ')[0].toUpperCase() })
+          el('b', { text: (game.en || game.zh).split(' ')[0].toUpperCase() })
         ]));
       }
       media.appendChild(el('span', { class: 'gcard-veil' }));
@@ -477,7 +515,7 @@
       game.genre.forEach(function (tag) {
         tags.appendChild(el('span', { class: 'chip', text: tag }));
       });
-      if (game.lang !== '中文') {
+      if (game.lang && game.lang !== '中文') {
         tags.appendChild(el('span', { class: 'chip chip-lang', text: game.lang }));
       }
 
@@ -487,19 +525,18 @@
         tags
       ];
       var rating = buildRating(game);
-      if (rating) {
-        var awards = buildAwards(game);
-        if (awards) rating.appendChild(awards);
-        body.push(rating);
-      }
+      var awards = buildAwards(game);
+      if (awards && !rating) rating = el('span', { class: 'gcard-rating' });
+      if (awards) rating.appendChild(awards);
+      if (rating) body.push(rating);
 
       var card = el('button', {
         class: 'gcard',
         type: 'button',
         'data-id': game.id,
         'aria-pressed': 'false',
-        // --i 是入场错峰，--s 是两张截图轮换的错峰
-        style: '--i:' + Math.min(index * 34, 340) + 'ms;--s:' + ((index % 6) * 1.1).toFixed(1) + 's'
+        // --i 是入场错峰
+        style: '--i:' + Math.min(index * 22, 220) + 'ms'
       }, [
         media,
         el('span', { class: 'gcard-body' }, body),
@@ -597,6 +634,7 @@
   }
 
   function toggleGame(id) {
+    if (S.busy || !canVote()) return;
     var max = S.data.config.maxExclude;
     var index = S.excluded.indexOf(id);
 
@@ -623,7 +661,7 @@
   function dockExclude() {
     var count = S.excluded.length;
     return {
-      note: count ? '已划掉 <b>' + count + '</b> 个' : '',
+      note: count ? el('span', {}, ['已划掉 ', el('b', { text: count }), ' 个']) : null,
       label: '下一步：心头好',
       disabled: S.data.config.gamesCount - count < S.data.config.pool,
       action: commitSetup
@@ -631,16 +669,17 @@
   }
 
   function commitSetup() {
-    if (S.busy) return;
+    if (!canVote() || S.busy) return;
     S.busy = true;
-    els.dockBtn.disabled = true;
+    refreshDock();
     els.dockLabel.textContent = '保存中…';
 
     API.setup(S.excluded.slice(), S.favorites.slice()).then(function (data) {
       applyState(data);
-      API.setProgress('favorite');
+      clearDraft();
       go('favorite');
     }).catch(function (err) {
+      if (handleClosed(err)) return;
       UI.toast(err.message || '没存上，再试一次。', { bad: true });
     }).then(function () {
       S.busy = false;
@@ -658,6 +697,7 @@
   }
 
   function toggleFavorite(id, tile) {
+    if (S.busy || !canVote()) return;
     var max = S.data.config.favoritesMax;
     var index = S.favorites.indexOf(id);
 
@@ -667,7 +707,7 @@
         return;
       }
       S.favorites.push(id);
-      UI.burst(tile, 16);
+      UI.replay(tile.querySelector('.fav-check'), 'picked');
       UI.vibrate(8);
     } else {
       S.favorites.splice(index, 1);
@@ -699,7 +739,7 @@
         el('span', { class: 'fav-art' }, [
           game.art.length
             ? el('img', { src: game.art[0], alt: '', loading: 'lazy', decoding: 'async' })
-            : el('span', { class: 'fav-fallback', text: game.en.split(' ')[0].toUpperCase() }),
+            : el('span', { class: 'fav-fallback', text: (game.en || game.zh).split(' ')[0].toUpperCase() }),
           el('span', { class: 'fav-check', 'aria-hidden': 'true', text: '♥' })
         ]),
         el('span', { class: 'fav-name', text: game.zh })
@@ -721,8 +761,8 @@
     var names = S.favorites.map(function (id) { return S.games[id].zh; });
     return {
       note: names.length
-        ? '已选 <b>' + names.length + '</b>/' + max + '：' + names.join('、')
-        : '最多选 ' + max + ' 个',
+        ? el('span', {}, ['已选 ', el('b', { text: names.length }), '/' + max + '：' + names.join('、')])
+        : el('span', { text: '最多选 ' + max + ' 个' }),
       label: isGuest() ? '交票' : '下一步：抽签',
       disabled: !names.length,
       action: leaveFavorite
@@ -731,10 +771,10 @@
 
   function leaveFavorite() {
     if (!S.favorites.length) return;
-    if (S.busy) return;
+    if (!canVote() || S.busy) return;
 
     S.busy = true;
-    els.dockBtn.disabled = true;
+    refreshDock();
     els.dockLabel.textContent = '保存中…';
 
     var guest = isGuest();
@@ -744,7 +784,6 @@
       applyState(data);
       renderTopbar();
       clearDraft();
-      API.setProgress(guest ? 'done' : 'draw');
       if (guest) {
         go('done');
         return;
@@ -753,6 +792,7 @@
       // 划掉的东西没变时服务端会保住已经抽好的签，这时不用重抽
       if (S.drawn.length !== S.data.config.pool) startDraw();
     }).catch(function (err) {
+      if (handleClosed(err)) return;
       UI.toast(err.message || '没存上，再试一次。', { bad: true });
     }).then(function () {
       S.busy = false;
@@ -768,7 +808,7 @@
       front.appendChild(el('img', { class: 'dc-art', src: game.art[0], alt: '' }));
     } else {
       front.appendChild(el('span', { class: 'dc-art dc-art-fallback' }, [
-        el('b', { text: game.en.split(' ')[0].toUpperCase() })
+        el('b', { text: (game.en || game.zh).split(' ')[0].toUpperCase() })
       ]));
     }
     front.appendChild(el('span', { class: 'dc-veil' }));
@@ -828,18 +868,15 @@
 
     var redraws = Math.max(0, S.data.me.draws - 1);
     return {
-      note: redraws ? '已重抽 <b>' + redraws + '</b> 次' : '',
-      label: '下一步：选时间',
-      action: function () {
-        API.setProgress('time');
-        go('time');
-      },
+      note: redraws ? el('span', {}, ['已重抽 ', el('b', { text: redraws }), ' 次']) : null,
+      label: S.data.round.type === 'game' ? '看结果' : '下一步：选时间',
+      action: function () { go(S.data.round.type === 'game' ? 'done' : 'time'); },
       alt: { label: '重抽一次', action: function () { startDraw(true); } }
     };
   }
 
   function startDraw(again) {
-    if (S.spinning) return;
+    if (!canVote() || S.spinning) return;
     S.spinning = true;
     setDock(dockDraw());
 
@@ -848,7 +885,6 @@
       return playDrawSequence();
     }).then(function () {
       S.spinning = false;
-      API.setProgress('time');
       renderTopbar();
       // 抽完不再把抽到的名字念一遍：卡面自己写着，这里只留过程进度
       els.drawProgress.textContent = '';
@@ -857,6 +893,7 @@
     }).catch(function (err) {
       S.spinning = false;
       els.drawProgress.textContent = '';
+      if (handleClosed(err)) return;
       UI.toast(err.message || '没抽成，再试一次。', { bad: true });
       renderDraw();
       setDock(dockDraw());
@@ -875,7 +912,7 @@
       els.drawWall.appendChild(el('div', { class: 'wall-card', 'data-gid': game.id }, [
         game.art.length
           ? el('img', { src: game.art[0], alt: '', loading: 'lazy', decoding: 'async' })
-          : el('span', { class: 'wall-fallback', text: game.en.split(' ')[0].toUpperCase() })
+          : el('span', { class: 'wall-fallback', text: (game.en || game.zh).split(' ')[0].toUpperCase() })
       ]));
     });
     return UI.$$('.wall-card', els.drawWall);
@@ -1013,11 +1050,13 @@
     }
 
     function setSlot(key, on) {
+      if (S.busy || !canVote()) return false;
       var index = S.free.indexOf(key);
       if (on && index === -1) S.free.push(key);
       else if (!on && index !== -1) S.free.splice(index, 1);
       else return false;
       S.dirty = true;
+      saveDraft();
       return true;
     }
 
@@ -1178,9 +1217,10 @@
       syncScopeButtons();
       if (S.view === 'time') renderTime();
       else renderResultTime();
+      UI.replay(S.view === 'time' ? els.slotGrid : els.timeTable, 'scope-in');
     }
     els.slotScope.addEventListener('click', toggle);
-    els.timeScope.addEventListener('click', toggle);
+    if (els.timeScope) els.timeScope.addEventListener('click', toggle);
   }
 
   function renderTime() {
@@ -1190,14 +1230,13 @@
 
   function dockTime() {
     return {
-      note: '已选 <b>' + S.free.length + '</b> 个时段',
+      note: el('span', {}, ['已选 ', el('b', { text: S.free.length }), ' 个时段']),
       label: '保存并看结果',
-      disabled: !S.dirty && !S.free.length,
+      disabled: !S.free.length && (S.data.round.type === 'time' || !S.dirty),
       action: saveFree,
-      alt: {
+      alt: S.data.round.type === 'time' ? null : {
         label: '先跳过',
         action: function () {
-          API.setProgress('done');
           go('done');
         }
       }
@@ -1205,17 +1244,19 @@
   }
 
   function saveFree() {
-    if (S.busy) return;
+    if (!S.free.length && S.data.round.type === 'time') return;
+    if (!canVote() || S.busy) return;
     S.busy = true;
-    els.dockBtn.disabled = true;
+    refreshDock();
     els.dockLabel.textContent = '保存中…';
 
     API.saveFree(S.free.slice()).then(function (data) {
       applyState(data);
-      S.dirty = false;
-      API.setProgress('done');
+      clearDraft();
+      renderTopbar();
       go('done');
     }).catch(function (err) {
+      if (handleClosed(err)) return;
       UI.toast(err.message || '没存上，再试一次。', { bad: true });
     }).then(function () {
       S.busy = false;
@@ -1232,10 +1273,12 @@
   function renderDone() {
     var result = S.data.result;
 
-    renderHero(result);
-    syncRows(result);
-    renderBallots(result);
-    renderResultTime(result);
+    if (S.data.round.type !== 'time') {
+      renderHero(result);
+      syncRows(result);
+      renderBallots(result);
+    }
+    if (S.data.round.type !== 'game') renderResultTime();
   }
 
   /** 全员有空的连续时段，直接说成结论：「19:00–20:30」 */
@@ -1266,6 +1309,7 @@
   function renderResultTime() {
     var filled = S.data.time.filled;
 
+    els.timeScope.parentNode.hidden = filled === 0;
     els.timeTable.hidden = filled === 0;
     els.timeLegend.hidden = filled === 0;
     els.timeEmpty.hidden = filled !== 0;
@@ -1384,7 +1428,7 @@
       if (!node) {
         node = buildRow(row);
         S.rowNodes[key] = node;
-        node.style.setProperty('--d', index * 50 + 'ms');
+        node.style.setProperty('--d', Math.min(index * 40, 200) + 'ms');
       }
 
       var game = gameOf(row.gameId);
@@ -1424,11 +1468,12 @@
     }
 
     var before = {};
-    desired.forEach(function (node) { before[node.dataset.game] = node.getBoundingClientRect().top; });
+    current.forEach(function (node) { before[node.dataset.game] = node.getBoundingClientRect().top; });
     desired.forEach(function (node) { els.rows.appendChild(node); });
 
     if (UI.reduced()) return;
     desired.forEach(function (node) {
+      if (!(node.dataset.game in before)) return;
       var delta = before[node.dataset.game] - node.getBoundingClientRect().top;
       if (!delta) return;
       node.animate([{ transform: 'translateY(' + delta + 'px)' }, { transform: 'none' }],
@@ -1501,12 +1546,12 @@
       }
 
       // 这个人的空闲：连续半小时已经合并成区间
-      if (ballot.free && ballot.free.length) {
+      if (S.data.round.type !== 'game' && ballot.free && ballot.free.length) {
         card.appendChild(el('p', {
           class: 'ballot-free',
           text: '有空 ' + ballot.free.join('、')
         }));
-      } else if (ballot.kind !== 'guest') {
+      } else if (S.data.round.type !== 'game' && ballot.kind !== 'guest') {
         card.appendChild(el('p', { class: 'ballot-free', 'data-empty': '1', text: '还没填时间' }));
       }
 
@@ -1518,8 +1563,8 @@
     return {
       // 结果页不再念「已交 N / M 票」，只看结果
       note: '',
-      label: '改票',
-      action: function () { go('exclude'); }
+      label: S.data.round.type === 'time' ? '修改时间' : '改票',
+      action: function () { go(stepsForPoll()[0][0]); }
     };
   }
 
@@ -1566,11 +1611,11 @@
 
   function bindRename() {
     els.userPill.addEventListener('click', function () {
-      if (!S.data.me) return;
+      if (!canVote() || !S.data.me || S.busy || S.spinning) return;
       els.renameInput.value = S.data.me.name;
       els.renameSubmit.disabled = false;
 
-      els.renameDialog.showModal();
+      UI.openModal(els.renameDialog);
       setTimeout(function () { els.renameInput.focus(); els.renameInput.select(); }, 40);
     });
 
@@ -1581,6 +1626,7 @@
     els.renameForm.addEventListener('submit', function (event) {
       event.preventDefault();
 
+      if (!canVote() || !S.data.me || els.renameSubmit.disabled) return;
       var name = els.renameInput.value.trim();
       if (!name.length || name.length > 12) {
         UI.toast('名字写 1 到 12 个字。', { bad: true });
@@ -1592,18 +1638,25 @@
         return;
       }
 
+      S.busy = true;
+      refreshDock();
       els.renameSubmit.disabled = true;
       els.renameSubmit.textContent = '保存中…';
 
       API.rename(name).then(function (data) {
-        applyState(data);
+        // 改名不应重置当前步骤未提交的勾选。
+        S.data = data;
+        if (S.view === 'done') renderDone();
         renderTopbar();
         els.renameDialog.close();
         UI.toast('名字改好了');
       }).catch(function (err) {
+        if (handleClosed(err)) return;
         UI.toast(err.message || '没改成，再试一次。', { bad: true });
         els.renameInput.focus();
       }).then(function () {
+        S.busy = false;
+        refreshDock();
         els.renameSubmit.disabled = false;
         els.renameSubmit.textContent = '保存';
       });
@@ -1614,22 +1667,31 @@
 
   function schedulePoll() {
     clearTimeout(S.pollTimer);
-    if (S.view === 'done') S.pollTimer = setTimeout(poll, 2500);
-    else if (S.view === 'join') S.pollTimer = setTimeout(poll, 5000);
+    S.pollTimer = setTimeout(poll, S.view === 'done' ? 2500 : 5000);
   }
 
   function poll() {
+    var before = S.data;
+    var view = S.view;
     API.state().then(function (data) {
-      applyState(data);
-      renderTopbar();
-      if (S.view === 'done') {
-        renderDone();
-        setDock(isInvited() ? dockDone() : null);
+      // 延迟返回的轮询不能覆盖刚保存的票，也不能打断切换步骤或抽签。
+      if (before !== S.data || view !== S.view || S.busy || S.spinning || els.joinBtn.disabled) return;
+      var changed = before.round.status !== data.round.status || before.round.kind !== data.round.kind ||
+        (before.me && before.me.seat) !== (data.me && data.me.seat);
+      if (changed) {
+        applyState(data);
+        if (canVote() && data.me) restoreDraft();
+        renderTopbar();
+        go(decideView());
+      } else if (view === 'done' || view === 'join') {
+        applyState(data);
+        renderTopbar();
+        if (view === 'done') renderDone();
+        else renderJoinLede();
       }
-      schedulePoll();
-    }).catch(function () {
-      schedulePoll();
-    });
+    }).catch(function (err) {
+      console.warn('刷新投票状态失败', err);
+    }).then(schedulePoll);
   }
 
   /* ---------------- 接口连不上 ---------------- */

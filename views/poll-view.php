@@ -24,29 +24,13 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 <a class="skip" href="#main">跳到正文</a>
 
 <header class="topbar">
-  <a class="brand" href="./" aria-label="回到这一场">
+  <a class="brand" href="/" aria-label="回到首页">
     <span class="brand-mark" aria-hidden="true"></span>
     <span class="brand-word"><b id="brandWord"><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></b></span>
   </a>
   <div class="topbar-right">
     <span class="seat-count" id="seatCount"><i>已交</i><b class="num" id="seatSubmitted">0</b><span class="num">票</span></span>
-    <button class="theme-btn" type="button" id="themeToggle" aria-label="切换配色：浅色">
-      <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2"/>
-        <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
-      </svg>
-      <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2z"/>
-      </svg>
-      <svg class="ico-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="2.4" y="3.6" width="19.2" height="13.4" rx="2.2"/>
-        <path d="M8.4 21h7.2M12 17v4"/>
-      </svg>
-      <span class="theme-btn-t"></span>
-    </button>
+    <?php require __DIR__ . '/theme-button.php'; ?>
     <button class="user-pill" type="button" id="userPill" hidden>
       <span class="user-dot" aria-hidden="true"></span>
       <b id="userName"></b>
@@ -135,6 +119,8 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
   <section class="view" data-view="done" hidden>
     <ol class="rail" data-rail aria-label="进度"></ol>
 
+    <p class="view-note" id="readOnlyNote" role="status" hidden></p>
+    <?php if ($type !== 'time'): ?>
     <article class="winner-card" id="winnerCard">
       <span class="winner-art" id="winnerArt" aria-hidden="true"></span>
       <div class="winner-body">
@@ -147,6 +133,9 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
         <i>分</i>
       </div>
     </article>
+    <?php endif; ?>
+
+    <?php if ($type !== 'game'): ?>
 
     <section class="panel">
       <div class="panel-head">
@@ -166,6 +155,9 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
       <p class="empty" id="timeEmpty" hidden>受邀的人还没填时间。</p>
     </section>
 
+    <?php endif; ?>
+
+    <?php if ($type !== 'time'): ?>
     <section class="panel">
       <div class="panel-head">
         <h2>排名</h2>
@@ -183,6 +175,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
       <div class="ballot-grid" id="ballots"></div>
       <p class="empty" id="ballotEmpty" hidden>还没有人交票。</p>
     </section>
+    <?php endif; ?>
   </section>
 
 </main>
@@ -223,6 +216,7 @@ if (!defined('DICEVOTE_POLL_VIEW')) {
 <script>
 window.DICEVOTE_BOOT = {
   date: <?php echo json_encode($date, JSON_UNESCAPED_UNICODE); ?>,
+  type: <?php echo json_encode($type, JSON_UNESCAPED_UNICODE); ?>,
   token: <?php echo json_encode($token, JSON_UNESCAPED_UNICODE); ?>
 };
 </script>

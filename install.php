@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-require_once __DIR__ . '/api/bootstrap.php';
+require_once __DIR__ . '/api/db.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
@@ -50,10 +50,8 @@ if ($phpOk && extension_loaded('pdo_mysql')) {
             $db['pass'],
             $options
         );
-        foreach (require __DIR__ . '/api/schema.php' as $sql) {
-            $pdo->exec($sql);
-        }
-        $add('三张表', true, 'rounds / players / cache');
+        dicevote_ensure_schema($pdo);
+        $add('四张表', true, 'rounds / players / cache / games');
 
         $poll = $pdo->query('SELECT poll_date FROM rounds ORDER BY poll_date DESC LIMIT 1')->fetch();
         if ($poll) {
@@ -126,7 +124,7 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
 
   <div class="actions">
     <a class="btn" href="/admin">去后台</a>
-    <a class="btn btn-quiet" href="/">看最近一场</a>
+    <a class="btn btn-quiet" href="/">回首页</a>
   </div>
 </main>
 </body>

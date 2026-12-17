@@ -5,13 +5,13 @@
 require_once __DIR__ . '/lib.php';
 
 $pdo = dicevote_db();
-$poll = dicevote_require_poll($pdo);
+$poll = dicevote_require_poll($pdo, 'game');
 $me = dicevote_require_player($pdo, $poll);
 
 if ($me['kind'] !== DICEVOTE_KIND_GUEST) {
     dicevote_fail('NOT_GUEST', '这个接口只给普通票用。', 403);
 }
-$known = array_keys(dicevote_games());
+$known = dicevote_decode_list($poll['game_ids']);
 $body = dicevote_body();
 
 $favorites = [];

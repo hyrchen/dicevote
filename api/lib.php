@@ -1,10 +1,6 @@
 <?php
-/**
- * 业务逻辑：按天的一场投票、身份、计分、时间表。
- *
- * 一场投票是 rounds 里的一行（poll_date 唯一，一天一场），票在 players 里，
- * kind 区分受邀（invite）和普通（guest）。游戏清单写死在 games.php。
- */
+/** 一天内按类型区分场次，票种由链接决定。 */
+require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/price_lib.php';
 
@@ -13,37 +9,63 @@ const DICEVOTE_KIND_GUEST = 'guest';
 
 /* ---------------- 投票 ---------------- */
 
-function dicevote_poll_by_date(PDO $pdo, string $date): ?array
+const DICEVOTE_TYPES = ['both' => '游戏和时间', 'game' => '游戏投票', 'time' => '时间投票'];
+const DICEVOTE_ROUTE = '#^/p/(\d{4}-\d{2}-\d{2})/(both|game|time)(?:/((?:inv|gst)-[a-z0-9]+))?/?$#';
+
+function dicevote_poll_title(array $poll): string
 {
-    $stmt = $pdo->prepare('SELECT * FROM rounds WHERE poll_date = ? LIMIT 1');
-    $stmt->execute([$date]);
-    $row = $stmt->fetch();
-    return $row ?: null;
+    if ($poll['title'] !== '') return $poll['title'] . ' · ' . $poll['poll_date'];
+    return $poll['poll_date'] . ' · ' . DICEVOTE_TYPES[$poll['type']];
 }
 
-function dicevote_poll_latest(PDO $pdo): ?array
+function dicevote_public_path(array $poll): string
 {
-    $row = $pdo->query('SELECT * FROM rounds ORDER BY poll_date DESC LIMIT 1')->fetch();
-    return $row ?: null;
+    return '/p/' . $poll['poll_date'] . '/' . $poll['type'] . '/';
 }
 
-function dicevote_poll_create(PDO $pdo, string $date): array
+function dicevote_poll_by_date(PDO $pdo, string $date, string $type): ?array
 {
-    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)
-        || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
-        dicevote_fail('BAD_DATE', '日期填得不对。');
+    if (!isset(DICEVOTE_TYPES[$type]) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $m)
+        || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return null;
+    $stmt = $pdo->prepare('SELECT * FROM rounds WHERE poll_date = ? AND type = ?');
+    $stmt->execute([$date, $type]);
+    return $stmt->fetch() ?: null;
+}
+
+function dicevote_poll_create(PDO $pdo, string $date, string $type, array $body): array
+{
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $date, $m) || (int) $m[1] < 1000
+        || !checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || !isset(DICEVOTE_TYPES[$type])) {
+        dicevote_fail('BAD_POLL', '请选择有效日期和投票类型。');
     }
-    if (dicevote_poll_by_date($pdo, $date)) {
-        dicevote_fail('POLL_EXISTS', $date . ' 已经有一场了，一天只能开一场。', 409);
+    $title = dicevote_field($body['title'] ?? '', '标题', 80);
+    $ids = [];
+    if ($type !== 'time') {
+        $selected = $body['game_ids'] ?? [];
+        if (!is_array($selected) || count($selected) !== count(array_filter($selected, 'is_int'))) {
+            dicevote_fail('BAD_GAMES', '游戏列表格式错误。');
+        }
+        $wanted = array_flip($selected);
+        foreach (dicevote_games($pdo) as $id => $game) {
+            if ($game['enabled'] && isset($wanted[$id])) $ids[] = $id;
+        }
+        if (count($ids) < DICEVOTE_POOL || count($ids) !== count($selected)) {
+            dicevote_fail('BAD_GAMES', '请至少选择三个不同且已启用的游戏。');
+        }
     }
-
-    $stmt = $pdo->prepare('INSERT INTO rounds (poll_date, invite_token, guest_token) VALUES (?, ?, ?)');
-    $stmt->execute([$date, 'inv-' . bin2hex(random_bytes(9)), 'gst-' . bin2hex(random_bytes(9))]);
-
-    return dicevote_poll_by_date($pdo, $date);
+    $stmt = $pdo->prepare('INSERT INTO rounds (poll_date, type, title, game_ids, invite_token, guest_token)
+                           VALUES (?, ?, ?, ?, ?, ?)');
+    try {
+        $stmt->execute([$date, $type, $title, json_encode($ids), 'inv-' . bin2hex(random_bytes(9)),
+            $type === 'time' ? null : 'gst-' . bin2hex(random_bytes(9))]);
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? 0) != 1062) throw $e;
+        dicevote_fail('POLL_EXISTS', $date . ' 已有同类型投票。', 409);
+    }
+    return dicevote_poll_by_date($pdo, $date, $type);
 }
 
-/** 清空这一天的票，投票本身和两条链接不变 */
+/** 清空这一场的票，投票本身和两条链接不变 */
 function dicevote_poll_reset(PDO $pdo, array $poll): void
 {
     $stmt = $pdo->prepare('DELETE FROM players WHERE round_id = ?');
@@ -82,42 +104,27 @@ function dicevote_token_kind(array $poll, string $token): ?string
 
 /**
  * 链接里的令牌。
- * 页面地址里它是路径的一段：/p/2026-12-12/inv-xxxx/
+ * 页面地址里它是路径的一段：/p/2026-12-12/both/inv-xxxx/
  * 接口请求没有这一段，用 ?t= 传。
  */
 function dicevote_request_token(): string
 {
-    $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-
-    if (preg_match('#/p/\d{4}-\d{2}-\d{2}/((?:inv|gst)-[a-z0-9]+)/?#', $path, $m)) {
-        return $m[1];
-    }
-
-    if (str_starts_with($path, '/api/')) {
-        $t = $_GET['t'] ?? '';
-        return is_string($t) ? trim($t) : '';
-    }
-
-    return '';
+    $t = $_GET['t'] ?? '';
+    return is_string($t) ? trim($t) : '';
 }
 
-/** 日期：页面走 /p/2026-12-12/，接口用 ?d=2026-12-12 */
-function dicevote_request_date(): string
+/** 只读接口显式传 read，其他接口默认要求开启。 */
+function dicevote_require_poll(PDO $pdo, string $operation = 'write'): array
 {
-    $path = (string) ($_SERVER['REQUEST_URI'] ?? '');
-    if (preg_match('#/p/(\d{4}-\d{2}-\d{2})(?:/|$)#', $path, $m)) {
-        return $m[1];
+    $date = is_string($_GET['d'] ?? null) ? $_GET['d'] : '';
+    $type = is_string($_GET['k'] ?? null) ? $_GET['k'] : '';
+    $poll = dicevote_poll_by_date($pdo, $date, $type);
+    if (!$poll) dicevote_fail('NO_POLL', '找不到这场投票。', 404);
+    if ($operation !== 'read' && $poll['status'] !== 'open') {
+        dicevote_fail('POLL_CLOSED', '投票已关闭，只能查看结果。', 409);
     }
-    $d = $_GET['d'] ?? '';
-    return is_string($d) ? trim($d) : '';
-}
-
-function dicevote_require_poll(PDO $pdo): array
-{
-    $date = dicevote_request_date();
-    $poll = $date !== '' ? dicevote_poll_by_date($pdo, $date) : dicevote_poll_latest($pdo);
-    if (!$poll) {
-        dicevote_fail('NO_POLL', $date !== '' ? $date . ' 没有投票。' : '还没有投票。', 404);
+    if (($operation === 'game' && $type === 'time') || ($operation === 'time' && $type === 'game')) {
+        dicevote_fail('WRONG_TYPE', '本场不支持这项操作。', 403);
     }
     return $poll;
 }
@@ -193,9 +200,9 @@ function dicevote_is_submitted(array $player): bool
     return $player['submitted_at'] !== null;
 }
 
-function dicevote_max_exclude(): int
+function dicevote_max_exclude(array $poll): int
 {
-    return count(dicevote_games()) - DICEVOTE_POOL;
+    return max(0, count(dicevote_decode_list($poll['game_ids'])) - DICEVOTE_POOL);
 }
 
 /* ---------------- 时间表 ---------------- */
@@ -339,10 +346,9 @@ function dicevote_rating_parts(array $game): array
  *   心头好 12/8/5 + 抽签 3/2/1 + 普通 2/1/1（上限 6）+ 口碑 0~10 − 划掉 10
  * 心头好按顺位计分，跟有没有抽到无关——抽签只是好玩，不该决定结果。
  */
-function dicevote_tally(array $players): array
+function dicevote_tally(array $players, array $games): array
 {
     $slots = count(DICEVOTE_DRAW_WEIGHTS);
-    $games = dicevote_games();
 
     $per = [];
     $firsts = [];
@@ -524,6 +530,7 @@ function dicevote_tally(array $players): array
 function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
 {
     $players = dicevote_poll_players($pdo, (int) $poll['id']);
+    $games = dicevote_games($pdo, dicevote_decode_list($poll['game_ids']));
     $availability = dicevote_availability($players);
 
     $invite = 0;
@@ -560,6 +567,8 @@ function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
         'ok'     => true,
         'round'  => [
             'date'      => (string) $poll['poll_date'],
+            'type'      => $poll['type'],
+            'status'    => $poll['status'],
             'kind'      => $kind,
             'invite'    => $invite,
             'guest'     => $guest,
@@ -567,16 +576,16 @@ function dicevote_state(PDO $pdo, array $poll, ?array $me, ?string $kind): array
             'submitted' => $submitted,
         ],
         'config' => [
-            'title'        => dicevote_title((string) $poll['poll_date']),
+            'title'        => dicevote_poll_title($poll),
             'pool'         => DICEVOTE_POOL,
-            'maxExclude'   => dicevote_max_exclude(),
-            'gamesCount'   => count(dicevote_games()),
+            'maxExclude'   => dicevote_max_exclude($poll),
+            'gamesCount'   => count($games),
             'favoritesMax' => DICEVOTE_FAVORITES_MAX,
         ],
-        'games'  => dicevote_games_list(),
+        'games'  => array_values($games),
         'me'     => $mine,
-        'result' => dicevote_tally($players),
-        'prices' => dicevote_price_map($pdo),
+        'result' => dicevote_tally($players, $games),
+        'prices' => $games ? dicevote_price_map($pdo) : [],
         'time'   => [
             'times'     => dicevote_time_keys(),
             'filled'    => $availability['filled'],

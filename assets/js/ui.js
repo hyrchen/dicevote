@@ -96,20 +96,22 @@
   /** 数字从当前值滚到目标值 */
   function countUp(node, to, duration) {
     if (!node) return;
-    var from = parseInt(node.textContent, 10);
+    cancelAnimationFrame(node._countRaf);
+    var from = parseFloat(node.textContent);
     if (isNaN(from)) from = 0;
     if (reduced() || from === to) { node.textContent = String(to); return; }
 
+    // 票数始终取整，带小数的游戏得分保留一位。
+    var precision = Number.isInteger(to) && Number.isInteger(from) ? 1 : 10;
     var span = duration || 520;
     var start = null;
     function step(ts) {
       if (start === null) start = ts;
       var t = Math.min(1, (ts - start) / span);
       var eased = 1 - Math.pow(1 - t, 3);
-      node.textContent = String(Math.round(from + (to - from) * eased));
+      node.textContent = String(t === 1 ? to : Math.round((from + (to - from) * eased) * precision) / precision);
       if (t < 1) node._countRaf = requestAnimationFrame(step);
     }
-    cancelAnimationFrame(node._countRaf);
     node._countRaf = requestAnimationFrame(step);
   }
 
@@ -119,6 +121,18 @@
     node.classList.remove(className || 'view-enter');
     void node.offsetWidth;
     node.classList.add(className || 'view-enter');
+  }
+
+  // 保留原生关闭、焦点归还和表单提交行为，动画只负责视觉过渡。
+  function openModal(dialog) {
+    var source = document.activeElement;
+    var sourceRect = source && source !== document.body ? source.getBoundingClientRect() : null;
+    dialog.showModal();
+    if (!sourceRect) return;
+    var rect = dialog.getBoundingClientRect();
+    var x = Math.max(0, Math.min(rect.width, sourceRect.left + sourceRect.width / 2 - rect.left));
+    var y = Math.max(0, Math.min(rect.height, sourceRect.top + sourceRect.height / 2 - rect.top));
+    dialog.style.transformOrigin = (x / rect.width * 100) + '% ' + (y / rect.height * 100) + '%';
   }
 
   /** 复制到剪贴板，复制不了就把内容显示出来让人自己选 */
@@ -263,7 +277,7 @@
   global.UI = {
     $: $, $$: $$, el: el, clear: clear,
     reduced: reduced, toast: toast, vibrate: vibrate,
-    countUp: countUp, replay: replay, copy: copy, burst: burst,
+    countUp: countUp, replay: replay, copy: copy, burst: burst, openModal: openModal,
     theme: { get: themeMode, set: setTheme, next: nextTheme }
   };
 })(window);

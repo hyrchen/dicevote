@@ -2,18 +2,31 @@
 /**
  * 表结构。install.php 和 db.php 共用这一份。
  *
- * rounds 是一场投票：poll_date 唯一，一天一场。
+ * rounds 是一场投票：同一天每种类型最多一场。
  * players 是票：kind 区分受邀（invite）和普通（guest）。
  */
 return [
     "CREATE TABLE IF NOT EXISTS rounds (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         poll_date DATE NOT NULL,
+        type VARCHAR(8) NOT NULL,
+        title VARCHAR(80) NOT NULL DEFAULT '',
+        status VARCHAR(8) NOT NULL DEFAULT 'open',
+        game_ids TEXT NOT NULL,
         invite_token CHAR(32) NOT NULL,
-        guest_token CHAR(32) NOT NULL,
+        guest_token CHAR(32) NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
-        UNIQUE KEY uq_poll_date (poll_date)
+        UNIQUE KEY uq_poll_date_type (poll_date, type)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+    "CREATE TABLE IF NOT EXISTS games (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        preset TINYINT NOT NULL DEFAULT 0,
+        enabled TINYINT NOT NULL DEFAULT 1,
+        sort INT UNSIGNED NOT NULL DEFAULT 0,
+        details TEXT NOT NULL,
+        PRIMARY KEY (id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
     "CREATE TABLE IF NOT EXISTS players (

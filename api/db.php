@@ -37,18 +37,25 @@ function dicevote_db(): PDO
     return $pdo;
 }
 
-/** 三张表都在就什么都不做；缺哪张建哪张 */
+/** 首次安装时建表并写入预设，不覆盖后台修改 */
 function dicevote_ensure_schema(PDO $pdo): void
 {
     $stmt = $pdo->query(
         "SELECT COUNT(*) AS n FROM information_schema.TABLES
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('rounds', 'players', 'cache')"
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('rounds', 'players', 'cache', 'games')"
     );
-    if ((int) $stmt->fetch()['n'] === 3) {
+    if ((int) $stmt->fetch()['n'] === 4 && $pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
         return;
     }
 
     foreach (require __DIR__ . '/schema.php' as $sql) {
         $pdo->exec($sql);
     }
+    $seed = $pdo->prepare('INSERT INTO games (id, preset, sort, details) VALUES (?, 1, ?, ?)
+                           ON DUPLICATE KEY UPDATE id = id');
+    $pdo->beginTransaction();
+    foreach (dicevote_presets() as $id => $game) {
+        $seed->execute([$id, $id, json_encode($game, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    }
+    $pdo->commit();
 }
