@@ -21,8 +21,8 @@ try {
     if ($action === 'register' || $action === 'create') {
         $name = dv_member_name($body['name'] ?? null);
         $pin = dv_member_pin($body['pin'] ?? null);
-        // 用户提交的 role、enabled、registered 不参与自助注册。
-        $role = $admin ? dv_member_role($body['role'] ?? null) : 'normal';
+        // 自助注册可以选择普通或核心成员；enabled/registered 不能由用户提交。
+        $role = dv_member_role($body['role'] ?? 'normal');
         if (!$admin) dv_member_limit($pdo, 'register:'.$ip, 20);
         $hash = password_hash($pin, PASSWORD_DEFAULT);
         $pdo->beginTransaction();

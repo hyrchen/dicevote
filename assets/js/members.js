@@ -53,8 +53,9 @@
     chosen = null;
     form.reset();
     get('Title').textContent = mode === 'login' && me ? '切换账号' : labels[mode];
-    get('Hint').textContent = {login:'使用账号名或成员编号登录。',register:'新账号默认为普通成员，核心身份由管理员设置。',logout:'确认在此设备退出「' + (me ? me.name : '') + '」？',change_pin:'修改后，其他设备需要重新登录。'}[mode] || '';
+    get('Hint').textContent = {login:'使用账号名或成员编号登录。',register:'注册后可用同一 PIN 登录和认领身份；身份之后也可由管理员调整。',logout:'确认在此设备退出「' + (me ? me.name : '') + '」？',change_pin:'修改后，其他设备需要重新登录。'}[mode] || '';
     get('IdentityField').hidden = mode !== 'login' && mode !== 'register';
+    get('RoleField').hidden = mode !== 'register';
     get('IdentityField').firstElementChild.textContent = mode === 'register' ? '账号名（1–12 字）' : '账号名或成员编号';
     get('Cores').hidden = mode !== 'choose';
     get('NewField').hidden = mode !== 'change_pin';
@@ -89,6 +90,7 @@
     if (mode === 'register') {
       if (!name || Array.from(name).length > 12) return fail('账号名请填写 1 到 12 个字。',identity);
       payload.name = name;
+      payload.role = get('Role').value;
     }
     if (payload.action === 'login') {
       payload.identity = chosen ? chosen.code : name;

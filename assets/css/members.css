@@ -13,8 +13,8 @@
 .member-dialog::backdrop { background:var(--backdrop); backdrop-filter:blur(3px); }
 #memberForm { padding:clamp(18px,4vw,26px); display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
 .member-field { display:grid; gap:6px; color:var(--fg-2); font-size:14px; font-weight:600; }
-.member-field input, .member-cores button { font:inherit; color:var(--fg); background:var(--panel-2); border:1px solid var(--line-2); border-radius:var(--r-sm); min-height:46px; min-width:0; padding:9px 12px; }
-.member-field input { font-size:16px; width:100%; }
+.member-field input, .member-field select, .member-cores button { font:inherit; color:var(--fg); background:var(--panel-2); border:1px solid var(--line-2); border-radius:var(--r-sm); min-height:46px; min-width:0; padding:9px 12px; }
+.member-field input, .member-field select { font-size:16px; width:100%; }
 .member-cores { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:28vh; overflow:auto; }
 .member-cores button { cursor:pointer; font-size:14px; overflow-wrap:anywhere; }
 .member-cores button[aria-pressed=true] { color:var(--acid-ink); background:var(--acid); }
