@@ -1,4 +1,4 @@
-/* 成员票由服务端会话识别，只有游客在本机保存票据。 */
+/* 身份由服务端成员会话识别；本机只保留草稿与步骤进度。 */
 (function (global) {
   'use strict';
 
@@ -23,8 +23,6 @@
     } catch (e) { console.warn('无法保存投票记录', e); }
   }
 
-  var token = readStore('dicevote_token');
-
   function progress() {
     return readStore('dicevote_progress');
   }
@@ -42,7 +40,6 @@
   function request(path, body, method) {
     var headers = { 'Accept': 'application/json' };
     headers['X-DICEVOTE-Member'] = owner;
-    if (owner === 'guest' && token) headers['X-DICEVOTE-Token'] = token;
 
     var init = { method: method || 'POST', headers: headers, cache: 'no-store' };
     if (init.method !== 'GET') {
@@ -70,10 +67,6 @@
     state: function () { return request('state.php', null, 'GET'); },
     join: function (name) {
       return request('join.php', { name: name }).then(function (data) {
-        if (data.token) {
-          token = data.token;
-          writeStore('dicevote_token', token);
-        }
         writeStore('dicevote_draft', '');
         setProgress('');
         return data;
@@ -82,7 +75,6 @@
     setup: function (excluded, favorites) {
       return request('setup.php', { excluded: excluded, favorites: favorites });
     },
-    favorites: function (list) { return request('favorites.php', { favorites: list }); },
     draw: function (again) { return request('draw.php', { again: again ? 1 : 0 }); },
     saveFree: function (slots) { return request('free.php', { slots: slots }); },
     rename: function (name) { return request('rename.php', { name: name }); },

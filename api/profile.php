@@ -13,13 +13,10 @@ foreach ($rows as $row) {
         'title'=>$row['title'] ?: dicevote_poll_title($row), 'url'=>dicevote_public_path($row),
         'submitted'=>$row['submitted_at'] !== null];
 }
-$history = null;
-if ($me['role'] === 'core' || dicevote_admin_cookie_ok()) {
-    // 全员共享只授予参与过开放共享场次的核心成员。
-    $all = dicevote_admin_cookie_ok() || dv_query($db, "SELECT 1 FROM attendance_sessions s
-        JOIN players p ON p.round_id=s.round_id WHERE s.shared=1 AND s.status<>'cancelled'
-        AND p.kind='invite' AND p.member_id=? LIMIT 1",[$me['id']])->fetchColumn();
-    $period = dicevote_body()['period'] ?? 'all';
-    $history = dv_history($db,$me['id'],$all,is_string($period) ? $period : 'all');
-}
+// 参与过开放共享场次的成员可查看全员档案，否则只看自己。
+$all = dicevote_admin_cookie_ok() || dv_query($db, "SELECT 1 FROM attendance_sessions s
+    JOIN players p ON p.round_id=s.round_id WHERE s.shared=1 AND s.status<>'cancelled'
+    AND p.member_id=? LIMIT 1",[$me['id']])->fetchColumn();
+$period = dicevote_body()['period'] ?? 'all';
+$history = dv_history($db,$me['id'],$all,is_string($period) ? $period : 'all');
 dicevote_respond(compact('me','votes','history'));

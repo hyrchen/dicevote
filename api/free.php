@@ -1,6 +1,6 @@
 <?php
 /**
- * 核心成员的人：保存有空的时间段。普通用户不参与时间表。
+ * 成员：保存有空的时间段。
  */
 require_once __DIR__ . '/lib.php';
 
@@ -25,7 +25,7 @@ if ($poll['type'] === 'time' && !$slots) {
     dicevote_fail('EMPTY_TIME', '至少选择一个有空的时段。');
 }
 $stmt = $pdo->prepare($poll['type'] === 'time'
-    ? 'UPDATE players SET free = ?, submitted_at = NOW() WHERE id = ?'
+    ? 'UPDATE players SET free = ?, submitted_at = CURRENT_TIMESTAMP WHERE id = ?'
     : 'UPDATE players SET free = ? WHERE id = ?');
 $stmt->execute([json_encode($slots), (int) $me['id']]);
 

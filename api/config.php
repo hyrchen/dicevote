@@ -1,8 +1,9 @@
 <?php
 /**
- * 部署配置：只放数据库连接和后台口令，都可以用同名环境变量覆盖。
- * 计分常量见 api/bootstrap.php，游戏清单在后台维护。
- * 数据库不存在时，先跑一次 install.php。
+ * 公开默认配置：可以随仓库覆盖，不放任何秘密。
+ * 本地部署配置写在 api/config.local.php（已被 git 忽略，上传代码不会覆盖），
+ * 例如：return ['admin_token' => '你的后台口令', 'data_dir' => '/绝对路径/dicevote-data'];
+ * 同名环境变量 DICEVOTE_ADMIN_TOKEN / DICEVOTE_DATA_DIR 也可覆盖。
  */
 
 $env = static function (string $key, string $fallback): string {
@@ -10,15 +11,19 @@ $env = static function (string $key, string $fallback): string {
     return ($v === false || $v === '') ? $fallback : $v;
 };
 
-return [
-    'db' => [
-        'host'    => $env('DICEVOTE_DB_HOST', '127.0.0.1'),
-        'port'    => (int) $env('DICEVOTE_DB_PORT', '3306'),
-        'name'    => $env('DICEVOTE_DB_NAME', 'dicevote'),
-        'user'    => $env('DICEVOTE_DB_USER', 'dicevote'),
-        'pass'    => $env('DICEVOTE_DB_PASS', ''),
-        'charset' => 'utf8mb4',
-    ],
-
+$config = [
+    // 后台登录口令。正式部署请改成自己的，并只写在 config.local.php 或环境变量里。
     'admin_token' => $env('DICEVOTE_ADMIN_TOKEN', 'dicevote'),
+    // SQLite 数据目录，放站点根目录之外，避免数据库文件被直接下载。
+    'data_dir' => $env('DICEVOTE_DATA_DIR', dirname(__DIR__, 2) . '/dicevote-data'),
 ];
+
+$local = __DIR__ . '/config.local.php';
+if (is_file($local)) {
+    $override = require $local;
+    if (is_array($override)) {
+        $config = array_replace($config, $override);
+    }
+}
+
+return $config;

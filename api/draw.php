@@ -1,6 +1,6 @@
 <?php
 /**
- * 核心成员的人：抽三个候选，抽到的顺序就是名次。
+ * 成员：抽三个候选，抽到的顺序就是名次。
  * 已经抽过就原样返回；带 again=1 才会重抽，并记一次重抽次数。
  */
 require_once __DIR__ . '/lib.php';
@@ -37,7 +37,7 @@ for ($i = 0; $i < DICEVOTE_POOL; $i++) {
     array_splice($pool, $index, 1);
 }
 
-$stmt = $pdo->prepare('UPDATE players SET drawn = ?, picks = ?, submitted_at = NOW(), draws = draws + 1 WHERE id = ?');
+$stmt = $pdo->prepare('UPDATE players SET drawn = ?, picks = ?, submitted_at = CURRENT_TIMESTAMP, draws = draws + 1 WHERE id = ?');
 $stmt->execute([json_encode($picked), json_encode($picked), (int) $me['id']]);
 
 $me = dicevote_find_player($pdo, (int) $poll['id']);

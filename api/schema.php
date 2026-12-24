@@ -1,109 +1,132 @@
 <?php
 /**
- * 表结构。install.php 和 db.php 共用这一份。
+ * SQLite 表结构。install.php 和 db.php 共用这一份。
  *
+ * 所有成员登录后都以同等权限参与完整投票；不再区分普通/核心。
  * rounds 是一场投票：同一天每种类型最多一场。
- * players 是票：kind 区分受邀（invite）和普通（guest）。
  */
 return [
+    "CREATE TABLE IF NOT EXISTS members (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL UNIQUE,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        registered INTEGER NOT NULL DEFAULT 0,
+        last_name TEXT NULL,
+        pin_hash TEXT NOT NULL
+    )",
+
+    "CREATE TABLE IF NOT EXISTS member_sessions (
+        token_hash TEXT PRIMARY KEY,
+        member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+        expires_at INTEGER NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_member_sessions_expiry ON member_sessions(expires_at)",
+    "CREATE INDEX IF NOT EXISTS idx_member_sessions_member ON member_sessions(member_id)",
+
+    "CREATE TABLE IF NOT EXISTS member_limits (
+        bucket TEXT PRIMARY KEY,
+        attempts INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_member_limits_expiry ON member_limits(expires_at)",
+
     // 独立于票保存快照，重投、删票都不改已结算的历史。
     "CREATE TABLE IF NOT EXISTS attendance_sessions (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        round_id INT UNSIGNED NOT NULL,
-        start_at BIGINT NOT NULL,
-        status VARCHAR(12) NOT NULL DEFAULT 'active',
-        game VARCHAR(80) NOT NULL,
-        grace SMALLINT UNSIGNED NOT NULL,
-        early SMALLINT UNSIGNED NOT NULL,
-        nudge SMALLINT UNSIGNED NOT NULL,
-        urgent SMALLINT UNSIGNED NOT NULL,
-        shared TINYINT UNSIGNED NOT NULL DEFAULT 0,
-        revision INT UNSIGNED NOT NULL DEFAULT 1,
-        closed_at BIGINT NULL,
-        KEY by_round (round_id, id), KEY history (status, start_at)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        round_id INTEGER NOT NULL,
+        start_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        game TEXT NOT NULL,
+        grace INTEGER NOT NULL,
+        early INTEGER NOT NULL,
+        nudge INTEGER NOT NULL,
+        urgent INTEGER NOT NULL,
+        shared INTEGER NOT NULL DEFAULT 0,
+        revision INTEGER NOT NULL DEFAULT 1,
+        closed_at INTEGER NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_attendance_sessions_round ON attendance_sessions(round_id, id)",
+    "CREATE INDEX IF NOT EXISTS idx_attendance_sessions_history ON attendance_sessions(status, start_at)",
 
     "CREATE TABLE IF NOT EXISTS attendance_records (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        session_id INT UNSIGNED NOT NULL,
-        member_id INT UNSIGNED NOT NULL,
-        name VARCHAR(32) NOT NULL,
-        expected BIGINT NOT NULL,
-        eta BIGINT NULL,
-        arrived BIGINT NULL,
-        status VARCHAR(12) NOT NULL DEFAULT 'waiting',
-        reason VARCHAR(160) NOT NULL DEFAULT '',
-        nudges INT UNSIGNED NOT NULL DEFAULT 0,
-        last_nudge BIGINT NULL,
-        delays INT UNSIGNED NOT NULL DEFAULT 0,
-        version INT UNSIGNED NOT NULL DEFAULT 1,
-        UNIQUE KEY participant (session_id, member_id), KEY personal (member_id, session_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        member_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        expected INTEGER NOT NULL,
+        eta INTEGER NULL,
+        arrived INTEGER NULL,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        reason TEXT NOT NULL DEFAULT '',
+        nudges INTEGER NOT NULL DEFAULT 0,
+        last_nudge INTEGER NULL,
+        delays INTEGER NOT NULL DEFAULT 0,
+        version INTEGER NOT NULL DEFAULT 1,
+        UNIQUE (session_id, member_id)
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_attendance_records_personal ON attendance_records(member_id, session_id)",
 
     "CREATE TABLE IF NOT EXISTS attendance_events (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        session_id INT UNSIGNED NOT NULL,
-        record_id INT UNSIGNED NOT NULL,
-        at_time BIGINT NOT NULL,
-        actor VARCHAR(40) NOT NULL,
-        action VARCHAR(24) NOT NULL,
-        detail TEXT NOT NULL,
-        KEY timeline (session_id, id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        record_id INTEGER NOT NULL,
+        at_time INTEGER NOT NULL,
+        actor TEXT NOT NULL,
+        action TEXT NOT NULL,
+        detail TEXT NOT NULL
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_attendance_events_timeline ON attendance_events(session_id, id)",
+
     "CREATE TABLE IF NOT EXISTS rounds (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        poll_date DATE NOT NULL,
-        type VARCHAR(8) NOT NULL,
-        title VARCHAR(80) NOT NULL DEFAULT '',
-        status VARCHAR(8) NOT NULL DEFAULT 'open',
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        poll_date TEXT NOT NULL,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'open',
         game_ids TEXT NOT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_poll_date_type (poll_date, type)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (poll_date, type)
+    )",
 
     "CREATE TABLE IF NOT EXISTS games (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        preset TINYINT NOT NULL DEFAULT 0,
-        enabled TINYINT NOT NULL DEFAULT 1,
-        sort INT UNSIGNED NOT NULL DEFAULT 0,
-        details TEXT NOT NULL,
-        PRIMARY KEY (id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        preset INTEGER NOT NULL DEFAULT 0,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        sort INTEGER NOT NULL DEFAULT 0,
+        details TEXT NOT NULL
+    )",
 
     "CREATE TABLE IF NOT EXISTS players (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        round_id INT UNSIGNED NOT NULL,
-        seat SMALLINT UNSIGNED NOT NULL,
-        name VARCHAR(32) NOT NULL,
-        member_id INT UNSIGNED NULL,
-        token CHAR(32) NULL,
-        kind VARCHAR(8) NOT NULL,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        round_id INTEGER NOT NULL,
+        seat INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        member_id INTEGER NULL,
+        token TEXT NULL,
+        kind TEXT NOT NULL,
         excluded TEXT NULL,
         drawn TEXT NULL,
         picks TEXT NULL,
         free TEXT NULL,
         favorites TEXT NULL,
-        draws INT UNSIGNED NOT NULL DEFAULT 0,
-        submitted_at DATETIME NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_round_seat (round_id, seat),
-        UNIQUE KEY uq_member_vote (round_id, member_id),
-        UNIQUE KEY uq_token (token),
-        KEY idx_round (round_id, kind)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        draws INTEGER NOT NULL DEFAULT 0,
+        submitted_at TEXT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (round_id, seat),
+        UNIQUE (round_id, member_id),
+        UNIQUE (token)
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_players_round ON players(round_id, kind)",
 
     "CREATE TABLE IF NOT EXISTS scoring (
-        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        id INTEGER PRIMARY KEY,
         rules TEXT NOT NULL
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    )",
 
-    ...(require __DIR__ . '/identity_schema.php'),
     "CREATE TABLE IF NOT EXISTS cache (
-        k VARCHAR(64) NOT NULL,
-        v LONGTEXT NULL,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (k)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        k TEXT PRIMARY KEY,
+        v TEXT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )",
 ];

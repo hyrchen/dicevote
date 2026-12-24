@@ -14,7 +14,6 @@ function dv_query(PDO $db, string $sql, array $params): PDOStatement
 }
 
 const DICEVOTE_KIND_INVITE = 'invite';
-const DICEVOTE_KIND_GUEST = 'guest';
 
 /* ---------------- 投票 ---------------- */
 
@@ -69,7 +68,7 @@ function dicevote_poll_create(PDO $pdo, string $date, string $type, array $body)
     try {
         $stmt->execute([$date, $type, $title, json_encode($ids)]);
     } catch (PDOException $e) {
-        if (($e->errorInfo[1] ?? 0) != 1062) throw $e;
+        if (!dicevote_is_unique($e)) throw $e;
         dicevote_fail('POLL_EXISTS', $date . ' 已有同类型投票。', 409);
     }
     return dicevote_poll_by_date($pdo, $date, $type);
@@ -113,22 +112,19 @@ function dicevote_require_poll(PDO $pdo, string $operation = 'write'): array
     return $poll;
 }
 
-// 成员票只能凭已验证的会话读取；游客令牌永远不能访问成员票。
+// 每张票都属于固定成员，只能凭该成员的登录会话读取。
 function dicevote_find_player(PDO $pdo, int $pollId): ?array
 {
     $account = dv_account($pdo);
-    if ($account) {
-        return dv_query($pdo,'SELECT * FROM players WHERE round_id=? AND member_id=?',[$pollId,$account['id']])->fetch() ?: null;
-    }
-    $token = dicevote_token();
-    if (strlen($token)!==32) return null;
-    return dv_query($pdo,'SELECT * FROM players WHERE round_id=? AND member_id IS NULL AND token=?',[$pollId,$token])->fetch() ?: null;
+    if (!$account) return null;
+    return dv_query($pdo,'SELECT * FROM players WHERE round_id=? AND member_id=?',[$pollId,$account['id']])->fetch() ?: null;
 }
 
 // 防止另一标签页切换账号后，旧表单覆盖新账号的票。
 function dv_check_writer(?array $account): void
 {
-    if (($_SERVER['HTTP_X_DICEVOTE_MEMBER'] ?? '') !== ($account['code'] ?? 'guest')) {
+    if (!$account) dicevote_fail('LOGIN_REQUIRED','请先登录、注册或认领成员身份。',401);
+    if (($_SERVER['HTTP_X_DICEVOTE_MEMBER'] ?? '') !== $account['code']) {
         dicevote_fail('ACCOUNT_CHANGED','当前身份已变化，请刷新页面。',409);
     }
 }
@@ -139,9 +135,6 @@ function dicevote_require_player(PDO $pdo, array $poll): array
     dv_check_writer($account);
     $player = dicevote_find_player($pdo, (int)$poll['id']);
     if (!$player) dicevote_fail('NOT_JOINED', '请先填写本场昵称。', 401);
-    if ($player['kind'] === 'invite' && ($account['role'] ?? '') !== 'core') {
-        dicevote_fail('ROLE_CHANGED','本场核心票已转为只读。',403);
-    }
     return $player;
 }
 
@@ -221,7 +214,7 @@ function dicevote_time_keys(): array
     return $times;
 }
 
-/** 受邀的人里，每个人勾了哪些时段 */
+/** 每个成员勾了哪些时段 */
 function dicevote_availability(array $players): array
 {
     $filled = 0;
@@ -340,7 +333,7 @@ function dicevote_rating_parts(array $game, array $rules): array
     ];
 }
 
-/** 顺位分、普通票上限、划掉扣分和口碑奖励使用同一份规则。 */
+/** 顺位分、划掉扣分和口碑奖励使用同一份规则。 */
 function dicevote_tally(array $players, array $games, array $rules): array
 {
     $slots = count($rules['draws']);
@@ -351,7 +344,7 @@ function dicevote_tally(array $players, array $games, array $rules): array
 
     $touch = static function (int $gameId) use (&$per): void {
         if (!isset($per[$gameId])) {
-            $per[$gameId] = ['favorites' => 0.0, 'draws' => 0.0, 'guests' => 0.0, 'vetoes' => 0.0];
+            $per[$gameId] = ['favorites' => 0.0, 'draws' => 0.0, 'vetoes' => 0.0];
         }
     };
 
@@ -373,23 +366,7 @@ function dicevote_tally(array $players, array $games, array $rules): array
             'favPicks'   => [],
             'picks'      => [],
             'vetoes'     => [],
-            'guestPicks' => [],
         ];
-
-        if ($kind === DICEVOTE_KIND_GUEST) {
-            if ($submitted) {
-                foreach ($favorites as $index => $gameId) {
-                    $weight = $rules['guests'][$index] ?? 0;
-                    $touch($gameId);
-                    $per[$gameId]['guests'] += $weight;
-                    $ballot['guestPicks'][] = ['gameId' => $gameId, 'weight' => $weight];
-                }
-            }
-            if ($ballot['guestPicks']) {
-                $ballots[] = $ballot;
-            }
-            continue;
-        }
 
         // 心头好：按顺位给分，不管后来有没有抽到
         foreach ($favorites as $index => $gameId) {
@@ -431,9 +408,7 @@ function dicevote_tally(array $players, array $games, array $rules): array
         $game = $games[$gameId] ?? [];
         $rating = dicevote_rating_parts($game, $rules);
         $part = $per[$gameId];
-        $part['guests'] = min($part['guests'], $rules['guestCap']);
-
-        $total = $part['favorites'] + $part['draws'] + $part['guests'] + $rating['bonus'] + $part['vetoes'];
+        $total = $part['favorites'] + $part['draws'] + $rating['bonus'] + $part['vetoes'];
 
         $votes = [];
         foreach ($ballots as $ballot) {
@@ -452,11 +427,6 @@ function dicevote_tally(array $players, array $games, array $rules): array
                     $votes[] = ['seat' => $ballot['seat'], 'name' => $ballot['name'], 'weight' => $p['weight'], 'kind' => 'pick'];
                 }
             }
-            foreach ($ballot['guestPicks'] as $p) {
-                if ($p['gameId'] === $gameId) {
-                    $votes[] = ['seat' => $ballot['seat'], 'name' => $ballot['name'], 'weight' => $p['weight'], 'kind' => 'guest'];
-                }
-            }
         }
 
         $rows[] = [
@@ -465,7 +435,6 @@ function dicevote_tally(array $players, array $games, array $rules): array
             'parts'   => [
                 'favorites' => round($part['favorites'], 1),
                 'draws'     => round($part['draws'], 1),
-                'guests'    => round($part['guests'], 1),
                 'rating'    => $rating['bonus'],
                 'vetoes'    => round($part['vetoes'], 1),
             ],
@@ -513,24 +482,18 @@ function dicevote_tally(array $players, array $games, array $rules): array
 function dicevote_state(PDO $pdo, array $poll, ?array $me): array
 {
     $account = dv_account($pdo);
-    $kind = ($account['role'] ?? null) === 'core' ? 'invite' : 'guest';
+    $kind = $account ? 'invite' : null;
     $players = dicevote_poll_players($pdo, (int) $poll['id']);
     $games = dicevote_games($pdo, dicevote_decode_list($poll['game_ids']));
     $availability = dicevote_availability($players);
 
-    $invite = 0;
-    $guest = 0;
     $submitted = 0;
     foreach ($players as $player) {
-        if ($player['kind'] === DICEVOTE_KIND_GUEST) {
-            $guest++;
-        } else {
-            $invite++;
-        }
         if (dicevote_is_submitted($player)) {
             $submitted++;
         }
     }
+    $invite = count($players);
 
     $mine = null;
     if ($me !== null) {
@@ -551,15 +514,12 @@ function dicevote_state(PDO $pdo, array $poll, ?array $me): array
     return [
         'ok'     => true,
         'account' => $account,
-        'cores' => !$me && !$account && $poll['status'] === 'open'
-            ? $pdo->query("SELECT code,name FROM members WHERE enabled=1 AND role='core' ORDER BY id")->fetchAll() : [],
         'round'  => [
             'date'      => (string) $poll['poll_date'],
             'type'      => $poll['type'],
             'status'    => $poll['status'],
             'kind'      => $kind,
             'invite'    => $invite,
-            'guest'     => $guest,
             'joined'    => count($players),
             'submitted' => $submitted,
         ],

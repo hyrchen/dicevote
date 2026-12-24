@@ -1,6 +1,6 @@
 <?php
 /**
- * 安装自检：建库、建表、列一下环境。刷新可以重复跑。
+ * 安装自检：创建 SQLite 数据文件、建表、列一下环境。刷新可以重复跑。
  * 部署完可以删掉。
  */
 declare(strict_types=1);
@@ -9,10 +9,9 @@ require_once __DIR__ . '/api/db.php';
 
 header('Content-Type: text/html; charset=utf-8');
 
-$cfg = dicevote_cfg();
-$db = $cfg['db'];
 $checks = [];
 $fatal = null;
+$dataDir = dicevote_data_dir();
 
 $add = static function (string $label, bool $ok, string $detail = '') use (&$checks) {
     $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail];
@@ -20,37 +19,14 @@ $add = static function (string $label, bool $ok, string $detail = '') use (&$che
 
 $phpOk = version_compare(PHP_VERSION, '8.0', '>=');
 $add('PHP 8.0 以上', $phpOk, PHP_VERSION . ($phpOk ? '' : '，太旧了，换成 8.2 或 8.3'));
-$add('pdo_mysql 扩展', extension_loaded('pdo_mysql'),
-    extension_loaded('pdo_mysql') ? '已加载' : '没装：在运行环境的扩展里勾上 pdo_mysql');
+$add('pdo_sqlite 扩展', extension_loaded('pdo_sqlite'),
+    extension_loaded('pdo_sqlite') ? '已加载' : '没装：在运行环境的扩展里勾上 pdo_sqlite');
+$add('数据目录', $dataDir !== '', $dataDir ?: '未配置');
 
-if ($phpOk && extension_loaded('pdo_mysql')) {
+if ($phpOk && extension_loaded('pdo_sqlite') && $dataDir !== '') {
     try {
-        $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
-
-        $server = new PDO(
-            sprintf('mysql:host=%s;port=%d;charset=%s', $db['host'], (int) $db['port'], $db['charset']),
-            $db['user'],
-            $db['pass'],
-            $options
-        );
-        $add('连上 MySQL', true, $db['host'] . ':' . $db['port']);
-
-        if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $db['name'])) {
-            throw new RuntimeException('库名只能有字母、数字和下划线');
-        }
-        $server->exec(sprintf(
-            'CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',
-            $db['name']
-        ));
-        $add('库 ' . $db['name'], true, '已就绪');
-
-        $pdo = new PDO(
-            sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'], (int) $db['port'], $db['name'], $db['charset']),
-            $db['user'],
-            $db['pass'],
-            $options
-        );
-        dicevote_ensure_schema($pdo);
+        $pdo = dicevote_db();
+        $add('SQLite 数据库', true, dicevote_db_path());
         $add('11 张表', true, '投票、游戏库、计分、缓存、成员与赴约记录');
 
         $poll = $pdo->query('SELECT poll_date FROM rounds ORDER BY poll_date DESC LIMIT 1')->fetch();
@@ -97,7 +73,7 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
 <body>
 <main>
   <h1><?= $allOk ? '装好了' : '还差几步' ?></h1>
-  <p class="lede">库 <code><?= htmlspecialchars((string) $db['name'], ENT_QUOTES, 'UTF-8') ?></code>。
+  <p class="lede">数据目录 <code><?= htmlspecialchars($dataDir, ENT_QUOTES, 'UTF-8') ?></code>。
     <?= $allOk ? '去后台建一场投票就能用了。' : '按上面的提示改完再刷新。' ?></p>
 
   <ul>
@@ -116,9 +92,9 @@ $allOk = !in_array(false, array_column($checks, 'ok'), true);
 
   <?php if ($fatal !== null): ?>
   <p class="detail" style="margin-bottom:24px">
-    连的是 <code><?= htmlspecialchars($db['host'] . ':' . $db['port'], ENT_QUOTES, 'UTF-8') ?></code>，
-    用户 <code><?= htmlspecialchars((string) $db['user'], ENT_QUOTES, 'UTF-8') ?></code>。
-    改 <code>api/config.php</code> 或环境变量，然后刷新。
+    数据文件是 <code><?= htmlspecialchars($dataDir, ENT_QUOTES, 'UTF-8') ?>/dicevote.sqlite</code>。
+    在 <code>api/config.local.php</code> 里设置 PHP 可写的绝对路径 data_dir，或使用环境变量
+    <code>DICEVOTE_DATA_DIR</code>，然后刷新。
   </p>
   <?php endif; ?>
 

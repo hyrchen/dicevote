@@ -1,5 +1,5 @@
 <?php
-/** 固定成员按成员编号领票；游客只获得本场普通票。 */
+/** 登录成员领取本场问卷；所有成员权限相同。 */
 require_once __DIR__ . '/lib.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
@@ -10,15 +10,15 @@ $poll = dicevote_require_poll($pdo);
 $body = dicevote_body();
 // 领票和身份绑定必须一起生效。按场次串行，避免并发领到两张票。
 $pdo->beginTransaction();
-$poll = dv_query($pdo, 'SELECT * FROM rounds WHERE id=? FOR UPDATE', [$poll['id']])->fetch();
+$poll = dv_query($pdo, 'SELECT * FROM rounds WHERE id=?', [$poll['id']])->fetch();
 if (!$poll) {
     dicevote_fail('NO_POLL', '这场投票已删除。', 404);
 }
 if ($poll['status'] !== 'open') dicevote_fail('POLL_CLOSED', '投票已关闭。', 409);
 $account = dv_account($pdo);
+if (!$account) dicevote_fail('LOGIN_REQUIRED','请先登录、注册或认领成员身份。',401);
 dv_check_writer($account);
-$kind = ($account['role'] ?? '') === 'core' ? 'invite' : 'guest';
-if ($poll['type'] === 'time' && $kind !== 'invite') dicevote_fail('CORE_ONLY','仅核心成员可填写时间。',403);
+$kind = 'invite';
 $existing = dicevote_find_player($pdo, (int)$poll['id']);
 if ($existing) {
     $pdo->commit();
@@ -44,15 +44,15 @@ foreach (dicevote_poll_players($pdo, (int) $poll['id']) as $other) {
     }
 }
 
-$token = $account ? null : bin2hex(random_bytes(16));
+$token = null;
 $seat = (int) dv_query($pdo, 'SELECT COALESCE(MAX(seat), 0) + 1 FROM players WHERE round_id = ?',
     [$poll['id']])->fetchColumn();
 if ($seat > DICEVOTE_PLAYERS_MAX) {
     dicevote_fail('FULL', '这一场的人已经满了。', 409);
 }
 dv_query($pdo, 'INSERT INTO players (round_id,seat,name,token,kind,member_id) VALUES (?,?,?,?,?,?)',
-    [$poll['id'],$seat,$name,$token,$kind,$account['id'] ?? null]);
+    [$poll['id'],$seat,$name,$token,$kind,$account['id']]);
 $player = dv_query($pdo,'SELECT * FROM players WHERE id=?',[$pdo->lastInsertId()])->fetch();
-if ($account) dv_query($pdo,'UPDATE members SET last_name=? WHERE id=?',[$name,$account['id']]);
+dv_query($pdo,'UPDATE members SET last_name=? WHERE id=?',[$name,$account['id']]);
 $pdo->commit();
 dicevote_respond(dicevote_state($pdo,$poll,$player) + ['token'=>$token]);

@@ -41,13 +41,6 @@
       <span>账号名或成员编号</span>
       <input type="text" id="memberIdentity" name="identity" autocomplete="username" autocapitalize="none" spellcheck="false">
     </label>
-    <label class="member-field" id="memberRoleField" hidden>
-      <span>参与身份</span>
-      <select id="memberRole" name="role">
-        <option value="normal">普通成员（挑想玩的游戏）</option>
-        <option value="core">核心成员（完整问卷与赴约追踪）</option>
-      </select>
-    </label>
     <label class="member-field" id="memberPinField">
       <span>6 位数字 PIN</span>
       <input id="memberPin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
@@ -61,7 +54,7 @@
     <div class="member-actions" id="memberModes">
       <button class="member-text" type="button" data-member="login">账号登录</button>
       <button class="member-text" type="button" data-member="register">注册账号</button>
-      <button class="member-text" type="button" data-member="choose">选择核心成员</button>
+      <button class="member-text" type="button" data-member="choose">选择成员</button>
     </div>
   </form>
 </dialog>

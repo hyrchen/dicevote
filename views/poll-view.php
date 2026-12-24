@@ -35,9 +35,8 @@ $page = 'poll';
   <!-- 领票 -->
   <section class="view" data-view="join" hidden>
     <?php require __DIR__ . '/intro.php'; ?>
-    <section class="poll-account" aria-label="参与身份">
-      <div class="poll-account-line"><h2 id="accountHeading">选择身份</h2><button class="btn btn-quiet" type="button" id="switchMember">登录</button></div>
-      <div id="coreOptions" class="poll-cores"></div>
+    <section class="poll-account" aria-label="参与账号">
+      <div class="poll-account-line"><h2 id="accountHeading">参与投票</h2><button class="btn btn-quiet" type="button" id="switchMember">切换账号</button></div>
       <p class="poll-account-hint" id="accountHint"></p>
     </section>
     <form class="join-form" id="joinForm" autocomplete="off" novalidate>
@@ -49,7 +48,6 @@ $page = 'poll';
       <button class="btn btn-primary" type="submit" id="joinBtn">领票</button>
     </form>
     <div class="poll-account-line poll-links">
-      <button id="registerMember" class="btn btn-quiet" type="button">注册账号</button>
       <button id="seeResult" class="btn btn-quiet" type="button">查看结果 →</button>
     </div>
   </section>
@@ -149,7 +147,7 @@ $page = 'poll';
         <span class="lg lg-full" aria-hidden="true"></span>全员有空
         <span class="lg lg-part" aria-hidden="true"></span>有人没空
       </p>
-      <p class="empty" id="timeEmpty" hidden>受邀的人还没填时间。</p>
+      <p class="empty" id="timeEmpty" hidden>还没有成员填写时间。</p>
     </section>
 
     <?php endif; ?>

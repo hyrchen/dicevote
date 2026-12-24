@@ -2,9 +2,9 @@
   'use strict';
   function get(key) { return document.getElementById('member' + key); }
   var top = get('Button'), dialog = get('Dialog'), form = get('Form'), center = get('Center');
-  var me = null, cores = [], mode, chosen, busy = false, loaded = false;
+  var me = null, members = [], mode, chosen, busy = false, loaded = false;
   var identity = get('Identity'), pin = get('Pin'), next = get('New'), submit = get('Submit');
-  var labels = {login:'登录',register:'注册账号',choose:'选择核心成员',logout:'退出登录',change_pin:'修改 PIN'};
+  var labels = {login:'登录',register:'注册账号',choose:'选择成员',logout:'退出登录',change_pin:'修改 PIN'};
   function post(path, data) {
     return fetch('/api/' + path + '.php', {method:'POST', cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)})
       .then(function (res) {
@@ -32,8 +32,8 @@
   function showCores(code) {
     var box = get('Cores');
     box.textContent = '';
-    get('Hint').textContent = !loaded ? '正在加载名单…' : cores.length ? '选择自己的名字，再输入 PIN。' : '暂无核心成员，可联系管理员添加。';
-    cores.forEach(function (c) {
+    get('Hint').textContent = !loaded ? '正在加载名单…' : members.length ? '选择自己的名字，再输入 PIN。' : '暂无成员，可先用注册账号，或联系管理员添加。';
+    members.forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button';
       b.value = c.code;
@@ -42,7 +42,7 @@
       box.appendChild(b);
     });
     if (code) {
-      var core = cores.filter(function (c) { return c.code === code; })[0];
+      var core = members.filter(function (c) { return c.code === code; })[0];
       if (core) selectCore(core);
       else if (loaded) fail('成员名单有变化，请重新选择。');
     }
@@ -53,9 +53,8 @@
     chosen = null;
     form.reset();
     get('Title').textContent = mode === 'login' && me ? '切换账号' : labels[mode];
-    get('Hint').textContent = {login:'使用账号名或成员编号登录。',register:'注册后可用同一 PIN 登录和认领身份；身份之后也可由管理员调整。',logout:'确认在此设备退出「' + (me ? me.name : '') + '」？',change_pin:'修改后，其他设备需要重新登录。'}[mode] || '';
+    get('Hint').textContent = {login:'使用账号名或成员编号登录。',register:'注册后可直接参与全部投票，使用同一 PIN 登录。',logout:'确认在此设备退出「' + (me ? me.name : '') + '」？',change_pin:'修改后，其他设备需要重新登录。'}[mode] || '';
     get('IdentityField').hidden = mode !== 'login' && mode !== 'register';
-    get('RoleField').hidden = mode !== 'register';
     get('IdentityField').firstElementChild.textContent = mode === 'register' ? '账号名（1–12 字）' : '账号名或成员编号';
     get('Cores').hidden = mode !== 'choose';
     get('NewField').hidden = mode !== 'change_pin';
@@ -90,7 +89,6 @@
     if (mode === 'register') {
       if (!name || Array.from(name).length > 12) return fail('账号名请填写 1 到 12 个字。',identity);
       payload.name = name;
-      payload.role = get('Role').value;
     }
     if (payload.action === 'login') {
       payload.identity = chosen ? chosen.code : name;
@@ -136,7 +134,7 @@
   function profile(period) {
     return post('profile',{period:period}).then(function (d) {
       get('Name').textContent = d.me.name;
-      get('Info').textContent = (d.me.role === 'core' ? '核心成员' : '普通成员') + ' · 编号 ' + d.me.code;
+      get('Info').textContent = '成员编号 ' + d.me.code;
       get('Private').hidden = false;
       votes(d.votes);
       if (d.history) global.DiceProfiles.render(d.history,profile);
@@ -147,7 +145,7 @@
   function loadState() {
     if (!request) request = post('members',{action:'state'}).then(function (data) {
       me = data.me;
-      cores = data.cores || [];
+      members = data.members || [];
       loaded = true;
       top.querySelector('b').textContent = me ? me.name : '登录 / 注册';
       top.title = me ? me.name + ' · 个人中心' : '登录 / 注册';

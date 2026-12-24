@@ -61,7 +61,7 @@
     return btn;
   }
 
-  /** 投票人名单：核心、普通分组，每行一个删除 */
+  /** 投票人名单：每行可删除 */
   function renderPlayers(body, poll, players, onCount) {
     body.textContent = '';
 
@@ -73,13 +73,10 @@
       return;
     }
 
-    [['invite', '核心'], ['guest', '普通']].forEach(function (group) {
-      var list = players.filter(function (p) { return p.kind === group[0]; });
-      if (!list.length) return;
-
+    var list = players;
       var head = document.createElement('p');
       head.className = 'players-head';
-      head.textContent = group[1] + ' · ' + list.length + ' 人';
+      head.textContent = '共 ' + list.length + ' 人';
       body.appendChild(head);
 
       list.forEach(function (player) {
@@ -120,8 +117,7 @@
                 var updated = (data.polls || []).filter(function (p) { return p.date === poll.date && p.type === poll.type; })[0];
                 if (updated) {
                   poll.invite = updated.invite;
-                  poll.guest = updated.guest;
-                  poll.submitted = updated.submitted;
+                              poll.submitted = updated.submitted;
                   onCount(updated);
                 }
               }
@@ -134,7 +130,6 @@
 
         body.appendChild(row);
       });
-    });
   }
 
   /* ---------------- 投票人弹层 ---------------- */
@@ -251,9 +246,9 @@
         window.open(url + '#attendance', '_blank', 'noopener');
       }));
 
-      var playerBtn = button('投票人 ' + (poll.invite + poll.guest), 'btn-quiet', function () {
+      var playerBtn = button('投票人 ' + poll.invite, 'btn-quiet', function () {
         openPlayers(poll, function (next) {
-          playerBtn.textContent = '投票人 ' + (next.invite + next.guest);
+          playerBtn.textContent = '投票人 ' + next.invite;
           meta.textContent = counts(next) + ' · 已交 ' + next.submitted + ' 票';
         });
       });
@@ -375,7 +370,7 @@
   }
 
   function counts(poll) {
-    return (poll.type === 'time' ? '' : '候选游戏 ' + poll.game_ids.length + ' 个 · ') + '核心 ' + poll.invite + ' 人' + (poll.type === 'time' ? '' : ' · 普通 ' + poll.guest + ' 人');
+    return (poll.type === 'time' ? '' : '候选游戏 ' + poll.game_ids.length + ' 个 · ') + '参与 ' + poll.invite + ' 人';
   }
 
   function showError(err) {
@@ -455,10 +450,10 @@
       section.append(grid);
       scoreFields.append(section);
     }
-    for (const [key, title] of [['favorites', '心头好'], ['draws', '抽签'], ['guests', '普通票']]) {
+    for (const [key, title] of [['favorites', '心头好'], ['draws', '抽签']]) {
       group(title, rules[key].map((_, i) => [`第 ${i + 1} 顺位`, key, i]));
     }
-    group('上限与扣分', [['单款普通票上限', 'guestCap'], ['每次划掉', 'veto']], '划掉填负数，填 0 不扣分。分值最多保留一位小数。');
+    group('划掉规则', [['每次划掉', 'veto']], '划掉填负数，填 0 不扣分。分值最多保留一位小数。');
     group('口碑与奖项', [['口碑满分', 'ratingScale'], ['TGA 获奖', 'tgaWin'], ['TGA 提名', 'tgaNom']],
       '每款游戏只加一次 TGA 奖励，获奖优先于提名。');
     group('评分来源权重', [['小黑盒', 'ratingWeights', 'heybox'], ['Steam', 'ratingWeights', 'steam'], ['IGN', 'ratingWeights', 'ign']],

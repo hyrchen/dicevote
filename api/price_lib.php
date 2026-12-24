@@ -112,10 +112,10 @@ function dicevote_price_snapshot(PDO $pdo, bool $force = false): array
     $merged = array_replace($cache['prices'], $fetched);
 
     $stmt = $pdo->prepare(
-        "INSERT INTO cache (k, v, updated_at) VALUES ('steam_prices', ?, NOW())
-         ON DUPLICATE KEY UPDATE v = VALUES(v), updated_at = NOW()"
+        "INSERT INTO cache (k, v, updated_at) VALUES ('steam_prices', ?, ?)
+         ON CONFLICT(k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at"
     );
-    $stmt->execute([json_encode($merged, JSON_UNESCAPED_UNICODE)]);
+    $stmt->execute([json_encode($merged, JSON_UNESCAPED_UNICODE), date('Y-m-d H:i:s')]);
 
     return ['fetchedAt' => time(), 'prices' => $merged];
 }

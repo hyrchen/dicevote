@@ -21,13 +21,12 @@ try {
     if ($action === 'register' || $action === 'create') {
         $name = dv_member_name($body['name'] ?? null);
         $pin = dv_member_pin($body['pin'] ?? null);
-        // 自助注册可以选择普通或核心成员；enabled/registered 不能由用户提交。
-        $role = dv_member_role($body['role'] ?? 'normal');
+        // 所有成员权限相同；enabled 不能由用户提交。
         if (!$admin) dv_member_limit($pdo, 'register:'.$ip, 20);
         $hash = password_hash($pin, PASSWORD_DEFAULT);
         $pdo->beginTransaction();
-        dv_query($pdo, 'INSERT INTO members(code,name,role,registered,pin_hash) VALUES(?,?,?,?,?)',
-            [bin2hex(random_bytes(8)),$name,$role,(int)!$admin,$hash]);
+        dv_query($pdo, 'INSERT INTO members(code,name,registered,pin_hash) VALUES(?,?,?,?)',
+            [bin2hex(random_bytes(8)),$name,(int)!$admin,$hash]);
         if (!$admin) dv_member_finish($pdo, (int)$pdo->lastInsertId());
     } elseif ($action === 'login' || $action === 'change_pin') {
         $pin = dv_member_pin($body['pin'] ?? null);
@@ -57,7 +56,7 @@ try {
         $id = (int)$row['id'];
         $pdo->beginTransaction();
         // 散列验证期间不占行锁；提交前复核成员、旧凭据和登录状态。
-        $locked = dv_query($pdo, "SELECT pin_hash FROM members WHERE id=? AND $field=? AND enabled=1 FOR UPDATE", [$id,$identity])->fetchColumn();
+        $locked = dv_query($pdo, "SELECT pin_hash FROM members WHERE id=? AND $field=? AND enabled=1", [$id,$identity])->fetchColumn();
         if ($locked !== $row['pin_hash'] || ($change && (dv_account($pdo)['id'] ?? null) !== $id)) {
             dicevote_fail('CHANGED', '成员状态已改变，请重新登录。', 409);
         }
@@ -75,14 +74,13 @@ try {
         if ($action === 'link') {
             dv_member_link($pdo, $code, dv_member_code($body['source'] ?? null));
         } else {
-            $id = dv_query($pdo, 'SELECT id FROM members WHERE code=? FOR UPDATE', [$code])->fetchColumn();
+            $id = dv_query($pdo, 'SELECT id FROM members WHERE code=?', [$code])->fetchColumn();
             if (!$id) dicevote_fail('NOT_FOUND', '成员不存在。', 404);
             if ($action === 'update') {
                 $name = dv_member_name($body['name'] ?? null);
-                $role = dv_member_role($body['role'] ?? null);
                 $enabled = $body['enabled'] ?? null;
                 if (!in_array($enabled, [true,false,1,0], true)) dicevote_fail('BAD_STATUS', '请选择启用状态。');
-                dv_query($pdo, 'UPDATE members SET name=?,role=?,enabled=? WHERE id=?', [$name,$role,(int)$enabled,$id]);
+                dv_query($pdo, 'UPDATE members SET name=?,enabled=? WHERE id=?', [$name,(int)$enabled,$id]);
             } else {
                 $pin = dv_member_pin($body['pin'] ?? null);
                 dv_query($pdo, 'UPDATE members SET pin_hash=? WHERE id=?', [password_hash($pin, PASSWORD_DEFAULT),$id]);
@@ -99,7 +97,7 @@ try {
     dicevote_respond(dv_member_list($pdo));
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    if (($e->errorInfo[1] ?? 0) == 1062) {
+    if (dicevote_is_unique($e)) {
         if ($action === 'link') dicevote_fail('LINK_CONFLICT', '双方记录冲突，未执行合并。', 409);
         dicevote_fail('NAME_TAKEN', '账号名已存在，请换一个。', 409);
     }

@@ -3,8 +3,6 @@
 const DICEVOTE_SCORE_DEFAULTS = [
     'favorites' => DICEVOTE_FAVORITE_WEIGHTS,
     'draws' => DICEVOTE_DRAW_WEIGHTS,
-    'guests' => DICEVOTE_GUEST_WEIGHTS,
-    'guestCap' => DICEVOTE_GUEST_CAP,
     'veto' => DICEVOTE_VETO,
     'ratingScale' => DICEVOTE_RATING_SCALE,
     'ratingWeights' => DICEVOTE_RATING_WEIGHTS,
@@ -43,6 +41,6 @@ function dicevote_save_scores(PDO $pdo, array $input): void
             }
         }
     }
-    $stmt = $pdo->prepare('INSERT INTO scoring (id, rules) VALUES (1, ?) ON DUPLICATE KEY UPDATE rules = VALUES(rules)');
+    $stmt = $pdo->prepare('INSERT INTO scoring (id, rules) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET rules = excluded.rules');
     $stmt->execute([json_encode($rules, JSON_THROW_ON_ERROR)]);
 }

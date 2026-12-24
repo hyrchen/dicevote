@@ -26,7 +26,7 @@ $title = 'dicevote';
   <div class="member-actions" id="memberGuest" hidden>
     <button class="btn btn-primary" data-member="login">登录</button>
     <button class="btn btn-quiet" data-member="register">注册账号</button>
-    <button class="btn btn-quiet" data-member="choose">选择核心成员</button>
+    <button class="btn btn-quiet" data-member="choose">选择成员</button>
   </div>
   <button class="member-text" id="memberRetry" hidden>重新加载</button>
   <div id="memberPrivate" hidden>

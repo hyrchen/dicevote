@@ -137,7 +137,6 @@ function dicevote_admin_page(PDO $pdo, int $page): array
         $stmt = $pdo->prepare(
             "SELECT round_id,
                     SUM(kind = 'invite') AS invite,
-                    SUM(kind = 'guest') AS guest,
                     SUM(submitted_at IS NOT NULL) AS submitted
              FROM players WHERE round_id IN ($marks) GROUP BY round_id"
         );
@@ -167,13 +166,12 @@ function dicevote_admin_poll_row(array $poll, array $counts): array
         'status'    => $poll['status'],
         'game_ids'  => dicevote_decode_list($poll['game_ids']),
         'invite'    => (int) ($counts['invite'] ?? 0),
-        'guest'     => (int) ($counts['guest'] ?? 0),
         'submitted' => (int) ($counts['submitted'] ?? 0),
         'links'     => ['public' => $base],
     ];
 }
 
-/** 这一场的投票人，按核心、普通分组，座位号从小到大 */
+/** 这一场的投票人，按座位号从小到大 */
 function dicevote_admin_players(PDO $pdo, array $poll): array
 {
     $out = [];

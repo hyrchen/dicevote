@@ -18,17 +18,17 @@ $now = time();
 
 // 同一场的批量签到、结算、改约按顺序提交；失败退出时 PDO 回滚整个事务。
 $db->beginTransaction();
-if (!dv_query($db,'SELECT id FROM rounds WHERE id=? FOR UPDATE',[$round])->fetchColumn()) {
+if (!dv_query($db,'SELECT id FROM rounds WHERE id=?',[$round])->fetchColumn()) {
     dicevote_fail('NO_POLL','投票已删除。',404);
 }
 $account = dv_account($db);
-if (!in_array($action, ['view','recent'], true)) dv_check_writer($account);
+if (!$admin && !in_array($action, ['view','recent'], true)) dv_check_writer($account);
 $player = dicevote_find_player($db,$round);
-$me = ($account['role'] ?? '') === 'core' && ($player['kind'] ?? '') === 'invite' ? $account['id'] : 0;
+$me = $account && ($player['kind'] ?? '') === 'invite' ? $account['id'] : 0;
 $s = dv_session($db,$round);
 if ($action === 'recent') {
     $db->commit();
-    if (!$me) dicevote_fail('FORBIDDEN','需要核心成员票。',403);
+    if (!$me) dicevote_fail('FORBIDDEN','请先登录并领取本场票。',403);
     $rows = dv_query($db,"SELECT r.member_id,r.name,r.status,r.expected,r.arrived,r.eta,r.delays,s.start_at,s.grace,s.game
         FROM attendance_records r JOIN attendance_sessions s ON s.id=r.session_id
         WHERE r.member_id=? AND s.status='closed' AND r.status='arrived' AND r.arrived>=?",[$me,strtotime('today -29 days')]);

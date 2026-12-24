@@ -7,7 +7,7 @@ require_once __DIR__ . '/lib.php';
 $pdo = dicevote_db();
 $poll = dicevote_require_poll($pdo);
 $pdo->beginTransaction();
-dv_query($pdo,'SELECT id FROM rounds WHERE id=? FOR UPDATE',[$poll['id']]);
+
 $me = dicevote_require_player($pdo, $poll);
 
 $body = dicevote_body();
@@ -34,8 +34,9 @@ $stmt->execute([$name, (int) $me['id']]);
 
 if ($me['member_id']) {
     dv_query($pdo,'UPDATE members SET last_name=? WHERE id=?',[$name,$me['member_id']]);
-    dv_query($pdo,"UPDATE attendance_records r JOIN attendance_sessions s ON s.id=r.session_id
-        SET r.name=? WHERE s.round_id=? AND s.status='active' AND r.member_id=?",[$name,$poll['id'],$me['member_id']]);
+    dv_query($pdo,"UPDATE attendance_records SET name=? WHERE session_id IN
+        (SELECT id FROM attendance_sessions WHERE round_id=? AND status='active') AND member_id=?",
+        [$name,$poll['id'],$me['member_id']]);
 }
 $pdo->commit();
 $me = dicevote_find_player($pdo, (int) $poll['id']);

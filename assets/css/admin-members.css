@@ -3,7 +3,7 @@
 #memberCount { display: block; margin-top: 5px; font-weight: 400; }
 #memberPanel .member-filters { grid-template-columns: minmax(0,1fr) minmax(108px, 22%); }
 #memberStatus { margin-bottom: 12px; }
-.member-row { display: grid; grid-template-columns: minmax(0, 1fr) 6em 7em 6em 225px; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.member-row { display: grid; grid-template-columns: minmax(0, 1fr) 9em 6em 225px; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .member-row .hint { margin: 4px 0 0; }
 .member-row .member-tools { display: flex; justify-content: flex-start; flex-wrap: wrap; }
 .member-tools .btn { padding-inline: 9px; height: 40px; font-size: 14px; }

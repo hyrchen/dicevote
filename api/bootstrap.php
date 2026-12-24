@@ -31,6 +31,13 @@ function dicevote_cfg(): array
     return $cfg;
 }
 
+/** SQLite 唯一约束冲突（对应原 MySQL 1062 的处理分支） */
+function dicevote_is_unique(PDOException $e): bool
+{
+    return ($e->errorInfo[0] ?? '') === '23000'
+        && str_contains($e->getMessage(), 'UNIQUE constraint failed');
+}
+
 function dicevote_respond(array $payload, int $status = 200): void
 {
     http_response_code($status);
@@ -78,11 +85,6 @@ const DICEVOTE_FAVORITE_WEIGHTS = [12, 8, 5];
 const DICEVOTE_DRAW_WEIGHTS = [3, 2, 1];
 /** 每划掉一个游戏扣的分 */
 const DICEVOTE_VETO = -10;
-
-/** 普通用户：第 1 / 2 / 3 个想看的分别加多少 */
-const DICEVOTE_GUEST_WEIGHTS = [2, 1, 1];
-/** 一个游戏收到的普通票，最多只算这么多分 */
-const DICEVOTE_GUEST_CAP = 6;
 
 /* 口碑分：三个源先归一到 0-10，再按覆盖到的源重新分配权重 */
 const DICEVOTE_RATING_WEIGHTS = ['heybox' => 0.4, 'steam' => 0.35, 'ign' => 0.25];

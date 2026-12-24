@@ -42,7 +42,7 @@ $title = 'dicevote · 后台';
       <input id="key" type="password" placeholder="口令" autocomplete="current-password">
       <button class="btn btn-primary" type="submit" id="loginBtn">进入</button>
     </form>
-    <p class="hint">口令是 <code>api/config.php</code> 里的 <code>admin_token</code>，登录后 7 天内不用再输。</p>
+    <p class="hint">口令来自 <code>api/config.local.php</code> 或环境变量 <code>DICEVOTE_ADMIN_TOKEN</code>，登录后 7 天内不用再输。</p>
   </div>
 
   <div id="panel"<?php echo $loggedIn ? '' : ' hidden'; ?>>
@@ -91,7 +91,7 @@ $title = 'dicevote · 后台';
       <div class="fields member-filters">
         <input type="search" id="memberSearch" aria-label="搜索账号名、编号或最近昵称" placeholder="搜索账号名、编号或最近昵称">
         <select id="memberFilter" aria-label="筛选成员">
-          <option value="all">全部成员</option><option value="core">核心成员</option><option value="normal">普通成员</option><option value="disabled">已禁用</option>
+          <option value="all">全部成员</option><option value="registered">已注册</option><option value="unregistered">待认领</option><option value="disabled">已禁用</option>
         </select>
       </div>
       <p class="hint" id="memberStatus" role="status"></p>
@@ -123,7 +123,6 @@ $title = 'dicevote · 后台';
   <form id="memberForm" class="players-body">
     <div class="fields">
       <label class="wide">账号名<input id="memberName" autocomplete="off" required placeholder="1 到 12 个字"></label>
-      <label>身份<select id="memberRole"><option value="normal">普通成员</option><option value="core">核心成员</option></select></label>
       <label>状态<select id="memberEnabled"><option value="yes">启用</option><option value="no">禁用</option></select></label>
       <label>新 PIN<input type="password" id="memberPin" autocomplete="new-password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 位数字" required></label>
       <label class="wide">选择注册账号<select id="memberSource" required></select></label>

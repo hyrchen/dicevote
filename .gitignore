@@ -1,5 +1,7 @@
-# 部署配置里的数据库口令和后台口令，不要提交
+# 本机部署配置与 SQLite 数据库，不要提交
 api/config.local.php
+*.sqlite
+*.sqlite3
 
 # 编辑器与系统文件
 .DS_Store

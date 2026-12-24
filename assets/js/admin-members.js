@@ -15,10 +15,9 @@ window.DiceAdminMembers = function (options) {
     const text = $('Search').value.trim().toLowerCase(), filter = $('Filter').value;
     const rows = $('Rows');
     rows.replaceChildren();
-    const core = members.filter(m => m.role === 'core').length;
-    $('Count').textContent = '核心 ' + core + ' · 普通 ' + (members.length - core);
+    $('Count').textContent = '共 ' + members.length + ' 人 · 已注册 ' + members.filter(m => m.registered).length + ' · 待认领 ' + members.filter(m => !m.registered).length;
     for (const m of members) {
-      if (filter === 'disabled' ? m.enabled : filter !== 'all' && m.role !== filter) continue;
+      if (filter === 'disabled' ? m.enabled : filter === 'registered' ? !m.registered : filter === 'unregistered' ? m.registered : false) continue;
       if (![m.name, m.code, m.last_name].some(v => String(v || '').toLowerCase().includes(text))) continue;
       const alias = m.last_name && m.last_name !== m.name ? ' · 最近昵称 ' + m.last_name : '';
       const person = UI.el('div', { class: 'member-person' }, [UI.el('strong', { text: m.name }),
@@ -33,8 +32,7 @@ window.DiceAdminMembers = function (options) {
       tool('reset_pin', '重置 PIN');
       if (m.enabled && !m.registered) tool('link', '关联账号');
       rows.append(UI.el('div', { class: 'member-row' }, [person,
-        UI.el('strong', { class: m.role === 'core' ? 'state active' : 'state', text: m.role === 'core' ? '核心成员' : '普通成员' }),
-        UI.el('span', { class: m.enabled ? '' : 'member-off', text: (m.registered ? '已注册' : '预建') + (m.enabled ? '' : ' · 已禁用') }),
+        UI.el('span', { class: m.enabled ? '' : 'member-off', text: (m.registered ? '已注册' : '待认领') + (m.enabled ? '' : ' · 已禁用') }),
         UI.el('span', { class: 'state', text: '投票 ' + m.count + ' 次' }), tools]));
     }
     $('Status').textContent = !members.length ? '还没有成员。可预建成员，或等待群友注册。' :
@@ -70,16 +68,15 @@ window.DiceAdminMembers = function (options) {
     $('Error').textContent = '';
     $('Title').textContent = titles[mode] + (member ? ' · ' + label(member) : '');
     const details = mode === 'create' || mode === 'update';
-    for (const [key, show] of Object.entries({ Name: details, Role: details, Enabled: mode === 'update',
+    for (const [key, show] of Object.entries({ Name: details, Enabled: mode === 'update',
       Pin: mode === 'create' || mode === 'reset_pin', Source: mode === 'link' })) {
       $(key).disabled = $(key).parentElement.hidden = !show;
     }
     $('Name').value = member ? member.name : '';
-    $('Role').value = member ? member.role : 'core';
     $('Enabled').value = member && !member.enabled ? 'no' : 'yes';
     $('Hint').textContent = {
-      create: '核心成员可参与完整投票。请将 PIN 私下交给本人。',
-      update: '身份变更只影响新领的票。降为普通后，已有核心票只能查看，不能修改。',
+      create: '新增一名待认领成员，并设置认领用的 PIN。请将账号名和 PIN 私下交给本人。',
+      update: '禁用后该成员无法登录或参与；已有投票与档案保留。',
       reset_pin: '保存后旧 PIN 失效，请将新 PIN 私下交给本人。',
       link: '保留此预建成员的编号和档案，登录 PIN 改用所选注册账号的 PIN。请核实两者属于同一人。'
     }[mode];
@@ -89,7 +86,7 @@ window.DiceAdminMembers = function (options) {
       const source = $('Source');
       source.replaceChildren(new Option('请选择注册账号', ''));
       for (const m of members) {
-        if (m.registered && m.enabled && m.role === 'normal' && m.code !== member.code) source.add(new Option(label(m), m.code));
+        if (m.registered && m.enabled && m.code !== member.code) source.add(new Option(label(m), m.code));
       }
       if (source.options.length === 1) {
         $('Hint').textContent = '暂无可关联的已启用注册账号。';
@@ -123,18 +120,17 @@ window.DiceAdminMembers = function (options) {
         $('Error').textContent = '账号名需为 1 到 12 个字。';
         return $('Name').focus();
       }
-      body.role = $('Role').value;
     }
     if (!$('Pin').disabled) body.pin = $('Pin').value;
     if (action === 'update') body.enabled = $('Enabled').value === 'yes';
     if (action === 'link') {
-      const source = members.find(m => String(m.code) === $('Source').value && m.registered && m.enabled && m.role === 'normal');
+      const source = members.find(m => String(m.code) === $('Source').value && m.registered && m.enabled);
       if (!source) return;
       body.source = source.code;
       return askConfirm('确认将注册账号「' + label(source) + '」关联到预建成员「' + label(target) + '」？保留预建成员的编号和档案，采用注册账号的 PIN。原注册账号将被合并删除，双方需重新登录。', () => save(body));
     }
     if (action === 'reset_pin') return askConfirm('确认重置「' + label(target) + '」的 PIN？旧 PIN 将失效。', () => save(body));
-    if (action === 'update' && target.enabled && !body.enabled) return askConfirm('确认禁用「' + label(target) + '」？该成员将无法继续使用此身份。', () => save(body));
+    if (action === 'update' && target.enabled && !body.enabled) return askConfirm('确认禁用「' + label(target) + '」？该成员将无法登录或参与。', () => save(body));
     save(body);
   };
   dialog.oncancel = e => { if (busy) e.preventDefault(); };
