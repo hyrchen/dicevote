@@ -74,15 +74,21 @@ function dicevote_ensure_schema(PDO $pdo): void
         $pdo->commit();
     }
 
-    // 预设清单版本升级：补充新预设、删除已下架的两款，已存在的游戏和后台改动不覆盖。
-    if ((int) (dicevote_setting($pdo, 'presets_version') ?? 0) < 2) {
+    // 预设清单版本升级：补充新预设、删除已下架的预设，已存在的游戏和后台改动不覆盖。
+    $version = (int) (dicevote_setting($pdo, 'presets_version') ?? 0);
+    if ($version < 3) {
         $pdo->beginTransaction();
-        $pdo->exec('DELETE FROM games WHERE preset = 1 AND id IN (17, 18)');
+        if ($version < 2) {
+            $pdo->exec('DELETE FROM games WHERE preset = 1 AND id IN (17, 18)');
+        }
+        if ($version < 3) {
+            $pdo->exec('DELETE FROM games WHERE preset = 1 AND id = 101');
+        }
         foreach (dicevote_presets() as $id => $game) {
             $seed->execute([$id, $id, json_encode($game, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
         }
         $pdo->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')
-            ->execute(['presets_version', '2']);
+            ->execute(['presets_version', '3']);
         $pdo->commit();
     }
 }

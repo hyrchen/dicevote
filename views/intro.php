@@ -13,6 +13,6 @@
     </div>
     <div class="covers" aria-hidden="true">
       <img src="/assets/games/19-1.jpg" alt="">
-      <img src="/assets/games/101-1.jpg" alt="">
+      <img src="/assets/games/102-1.jpg" alt="">
     </div>
   </section>
