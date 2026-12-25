@@ -291,7 +291,7 @@ function dicevote_ranges(array $slots): array
 
 /**
  * 口碑分：把三个 0-10 的源加权平均，再折成 设置的口碑满分，TGA 另算。
- * 缺哪个源就不占那个权重，按剩下的重新分配，所以《我的世界》只有 IGN 也不会被拉低。
+ * 缺哪个源就不占那个权重，按剩下的重新分配，所以只有单一评分的游戏不会被错误折算。
  * Steam 用全语言好评率：50% 记 0 分、100% 记 10 分，压测过的差评轰炸才看得出来。
  */
 function dicevote_rating_parts(array $game, array $rules): array

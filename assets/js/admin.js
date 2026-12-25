@@ -628,7 +628,8 @@
     fields.genre.value = game.genre.join('，');
     fields.art1.value = game.art[0] || '';
     fields.art2.value = game.art[1] || '';
-    for (const key of ['heybox', 'steam', 'ign', 'votes']) fields[key].value = game.rating[key] ?? '';
+    const rating = game.rating || {};
+    for (const key of ['heybox', 'steam', 'ign', 'votes']) fields[key].value = rating[key] ?? '';
     awards.replaceChildren();
     $('addAward').disabled = false;
     (game.awards || []).forEach(addAward);

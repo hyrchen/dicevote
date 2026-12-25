@@ -58,22 +58,31 @@ function dicevote_ensure_schema(PDO $pdo): void
     $marks = implode(',', array_fill(0, count($tables), '?'));
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ($marks)");
     $stmt->execute($tables);
-    if ((int) $stmt->fetchColumn() === count($tables)
-        && $pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
-        return;
-    }
-
-    foreach (require __DIR__ . '/schema.php' as $sql) {
-        $pdo->exec($sql);
-    }
-    if ($pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
-        return;
+    $complete = (int) $stmt->fetchColumn() === count($tables);
+    if (!$complete) {
+        foreach (require __DIR__ . '/schema.php' as $sql) {
+            $pdo->exec($sql);
+        }
     }
 
     $seed = $pdo->prepare('INSERT OR IGNORE INTO games (id, preset, sort, details) VALUES (?, 1, ?, ?)');
-    $pdo->beginTransaction();
-    foreach (dicevote_presets() as $id => $game) {
-        $seed->execute([$id, $id, json_encode($game, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    if (!$pdo->query('SELECT 1 FROM games LIMIT 1')->fetchColumn()) {
+        $pdo->beginTransaction();
+        foreach (dicevote_presets() as $id => $game) {
+            $seed->execute([$id, $id, json_encode($game, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+        }
+        $pdo->commit();
     }
-    $pdo->commit();
+
+    // 预设清单版本升级：补充新预设、删除已下架的两款，已存在的游戏和后台改动不覆盖。
+    if ((int) (dicevote_setting($pdo, 'presets_version') ?? 0) < 2) {
+        $pdo->beginTransaction();
+        $pdo->exec('DELETE FROM games WHERE preset = 1 AND id IN (17, 18)');
+        foreach (dicevote_presets() as $id => $game) {
+            $seed->execute([$id, $id, json_encode($game, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+        }
+        $pdo->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')
+            ->execute(['presets_version', '2']);
+        $pdo->commit();
+    }
 }
