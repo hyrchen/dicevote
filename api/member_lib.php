@@ -40,7 +40,7 @@ function dv_member_list(PDO $pdo): array
         $row['registered'] = (bool)$row['registered'];
     }
     unset($row);
-    return ['members'=>$rows, 'share_profiles'=>dicevote_setting($pdo, 'share_profiles') === '1'];
+    return ['members'=>$rows];
 }
 
 function dv_member_pin($pin): string

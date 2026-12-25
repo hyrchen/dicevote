@@ -136,15 +136,6 @@
       get('Name').textContent = d.me.name;
       get('Info').textContent = '成员编号 ' + d.me.code;
       get('Private').hidden = false;
-      var shareNote = get('Share');
-      if (shareNote) {
-        if (d.admin_view) {
-          shareNote.textContent = '管理员视图：始终可查看全员档案与榜单' + (d.shared ? '（已向所有成员开放）' : '（尚未向成员开放）');
-        } else {
-          shareNote.textContent = d.shared ? '档案共享已开启：可查看全员档案与榜单' : '档案共享未开启：仅本人可见';
-        }
-        shareNote.hidden = false;
-      }
       votes(d.votes);
       if (d.history) global.DiceProfiles.render(d.history,profile);
       else document.getElementById('profiles').hidden = true;

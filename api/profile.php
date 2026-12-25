@@ -13,9 +13,7 @@ foreach ($rows as $row) {
         'title'=>$row['title'] ?: dicevote_poll_title($row), 'url'=>dicevote_public_path($row),
         'submitted'=>$row['submitted_at'] !== null];
 }
-// 档案共享是后台全局开关；管理员始终可以查看全员档案。
-$shared = dicevote_setting($db, 'share_profiles') === '1';
-$adminView = dicevote_admin_cookie_ok();
+// 所有成员始终可查看全员档案与榜单。
 $period = dicevote_body()['period'] ?? 'all';
-$history = dv_history($db,$me['id'],$adminView || $shared,is_string($period) ? $period : 'all');
-dicevote_respond(compact('me','votes','history') + ['shared'=>$shared, 'admin_view'=>$adminView]);
+$history = dv_history($db,$me['id'],true,is_string($period) ? $period : 'all');
+dicevote_respond(compact('me','votes','history'));

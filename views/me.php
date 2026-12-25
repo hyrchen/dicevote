@@ -23,7 +23,6 @@ $title = 'dicevote';
 <main class="shell member-center" id="memberCenter">
   <h1 id="memberName">个人中心</h1>
   <p id="memberInfo" class="member-note" role="status">正在读取账号…</p>
-  <p id="memberShare" class="member-note" hidden></p>
   <div class="member-actions" id="memberGuest" hidden>
     <button class="btn btn-primary" data-member="choose">选择成员</button>
     <button class="btn btn-quiet" data-member="register">注册账号</button>

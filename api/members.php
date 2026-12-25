@@ -7,16 +7,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || strtolower(trim(explode(';', $_SERV
 $pdo = dicevote_db();
 $body = dicevote_body();
 $action = $body['action'] ?? 'state';
-$admin = in_array($action, ['list','create','update','reset_pin','link','share_profiles'], true);
+$admin = in_array($action, ['list','create','update','reset_pin','link'], true);
 if ($admin && !dicevote_admin_cookie_ok()) dicevote_fail('FORBIDDEN', '请先登录后台。', 401);
 if ($action === 'state') dicevote_respond(dv_member_state($pdo));
 if ($action === 'list') dicevote_respond(dv_member_list($pdo));
-if ($action === 'share_profiles') {
-    $enabled = ($body['enabled'] ?? false) === true;
-    $stmt = $pdo->prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v');
-    $stmt->execute(['share_profiles', $enabled ? '1' : '0']);
-    dicevote_respond(dv_member_list($pdo));
-}
 if ($action === 'logout') {
     $pdo->beginTransaction();
     dv_member_finish($pdo, null);
