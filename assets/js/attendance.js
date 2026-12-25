@@ -94,9 +94,6 @@
     var s = data.session, action = s && s.status === 'active' ? 'schedule' : 'start';
     var time = input('time', s ? hm(s.start) : '20:00');
     var game = input('text', s ? s.game : '');
-    var pub = input('checkbox', '');
-    pub.required = false;
-    pub.checked = s ? s.public : false;
     var options = {}, preview = note('');
     var grid = el('div', 'at-grid', [field('开玩时间（上海）', time), field('游戏名称（选填）', game)]);
     [['grace','迟到宽限',5], ['early','提前签到',15], ['nudge','可催促',15], ['urgent','重点提醒',30]].forEach(function (item) {
@@ -115,8 +112,8 @@
     };
     time.oninput();
     modal(labels[action], [note(data.date + (s ? ' · 改期将影响约定时间，请先和大家确认。' : '')), grid,
-      el('label', 'at-check', [pub, '向本场成员开放全员档案与榜单']), preview], action === 'schedule' ? '保存调整' : '发起集合', function () {
-      var p = {action:action, time:time.value, game:game.value.trim(), public:pub.checked};
+      preview], action === 'schedule' ? '保存调整' : '发起集合', function () {
+      var p = {action:action, time:time.value, game:game.value.trim()};
       Object.keys(options).forEach(function (k) { p[k] = Number(options[k].value); });
       if (s !== data.session && JSON.stringify(s) !== JSON.stringify(data.session)) return global.UI.toast('集合设置已更新，请重新打开');
       post(p);
@@ -265,9 +262,6 @@
     root.hidden = !s && !data.admin;
     if (root.hidden) return;
     if (data.admin && (!s || s.status !== 'closed')) tools.push(btn(active ? '调整集合' : '发起集合', settings, active ? '' : 'at-primary'));
-    if (data.admin && s && s.status === 'closed') tools.push(btn(s.public ? '关闭档案共享' : '开放档案与榜单', function () {
-      modal('档案共享', [note(s.public ? '关闭后本场成员只看到本人档案。' : '本场成员将可查看全员历史档案与榜单。')], '确认', function () { post({action:'share', public:!s.public}); });
-    }));
     if (data.admin && active) tools.push(btn('同步名单', function () { post({action:'sync'}); }));
     board.appendChild(el('div', 'panel-head', [el('h2', '', ['集合' + (s ? ' · ' + stamp(s.start) : '')]), bar(tools)]));
     if (!s) return board.appendChild(note('选定开玩时间后，按群友填写的空闲时段生成集合名单。'));

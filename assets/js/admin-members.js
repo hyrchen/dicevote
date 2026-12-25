@@ -7,6 +7,7 @@ window.DiceAdminMembers = function (options) {
   const retry = document.getElementById('retryMembers');
   const dialog = $('Dialog'), form = $('Form'), submit = document.getElementById('saveMember');
   const cancel = document.getElementById('cancelMember');
+  const shareToggle = document.getElementById('memberShareEnabled');
   const titles = { create: '新增成员', update: '编辑成员', reset_pin: '重置 PIN', link: '关联注册账号' };
   const label = m => m.name + '（' + m.code + '）';
   let members = [], action, target, busy = false;
@@ -42,18 +43,19 @@ window.DiceAdminMembers = function (options) {
   function receive(data) {
     if (!Array.isArray(data.members)) throw new Error('未收到成员列表，请刷新核对。');
     members = data.members;
+    shareToggle.checked = !!data.share_profiles;
     render();
   }
   function load() {
     if (busy) return;
     busy = true;
     retry.hidden = true;
-    add.disabled = $('Filter').disabled = $('Search').disabled = true;
+    add.disabled = $('Filter').disabled = $('Search').disabled = shareToggle.disabled = true;
     $('Rows').replaceChildren();
     $('Count').textContent = '';
     $('Status').textContent = '正在读取成员…';
     request({ action: 'list' }).then(receive).then(() => {
-      add.disabled = $('Filter').disabled = $('Search').disabled = false;
+      add.disabled = $('Filter').disabled = $('Search').disabled = shareToggle.disabled = false;
     }).catch(err => {
       $('Status').textContent = err.message;
       retry.hidden = false;
@@ -137,6 +139,20 @@ window.DiceAdminMembers = function (options) {
   dialog.onclose = () => { $('Pin').value = ''; };
   cancel.onclick = () => dialog.close();
   add.onclick = () => edit('create');
+  shareToggle.onchange = () => {
+    if (busy) return;
+    busy = true;
+    shareToggle.disabled = true;
+    const next = shareToggle.checked;
+    request({ action: 'share_profiles', enabled: next }).then(receive).then(() => {
+      shareToggle.disabled = false;
+      UI.toast(next ? '已向所有成员开放档案与榜单' : '已关闭档案共享');
+    }).catch(err => {
+      shareToggle.checked = !next;
+      shareToggle.disabled = false;
+      UI.toast(err.message, { bad: true });
+    }).finally(() => { busy = false; });
+  };
   $('Search').oninput = $('Filter').onchange = render;
   retry.onclick = load;
   return load;

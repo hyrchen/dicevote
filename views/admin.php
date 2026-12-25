@@ -94,6 +94,7 @@ $title = 'dicevote · 后台';
           <option value="all">全部成员</option><option value="registered">已注册</option><option value="unregistered">待认领</option><option value="disabled">已禁用</option>
         </select>
       </div>
+      <label class="member-share"><input type="checkbox" id="memberShareEnabled" disabled> 向所有成员开放全员档案与榜单</label>
       <p class="hint" id="memberStatus" role="status"></p>
       <button type="button" class="btn btn-quiet" id="retryMembers" hidden>重新加载</button>
       <div id="memberRows"></div>

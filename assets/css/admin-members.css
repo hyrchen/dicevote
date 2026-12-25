@@ -2,6 +2,8 @@
 #memberPanel h2 { margin: 0; }
 #memberCount { display: block; margin-top: 5px; font-weight: 400; }
 #memberPanel .member-filters { grid-template-columns: minmax(0,1fr) minmax(108px, 22%); }
+.member-share { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 14px; color: var(--fg-2); cursor: pointer; }
+.member-share input { width: 18px; height: 18px; margin: 0; }
 #memberStatus { margin-bottom: 12px; }
 .member-row { display: grid; grid-template-columns: minmax(0, 1fr) 9em 6em 225px; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .member-row .hint { margin: 4px 0 0; }

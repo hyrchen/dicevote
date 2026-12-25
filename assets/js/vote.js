@@ -380,7 +380,7 @@
     $('#switchMember').onclick = function () { window.DiceMembers.open('login'); };
     $('#seeResult').onclick = function () { go('done'); };
     $('#returnJoin').onclick = function () {
-      if (!S.data.account) { window.DiceMembers.open('login'); return; }
+      if (!S.data.account) { window.DiceMembers.open('choose'); return; }
       history.replaceState(null, '', location.pathname);
       go('join');
     };

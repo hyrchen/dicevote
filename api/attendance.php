@@ -50,7 +50,7 @@ if ($action !== 'view') {
         dv_event($db,$s['id'],0,'管理员','start','开玩 '.date('H:i',$s['start']));
         dv_sync($db,$round,$s,false);
     } else {
-        if (!$s || $s['status']==='cancelled' || ($s['status']==='closed' && (!$admin || !in_array($action,['arrive','leave','absent','reset','adjust','exclude','share'],true)))) {
+        if (!$s || $s['status']==='cancelled' || ($s['status']==='closed' && (!$admin || !in_array($action,['arrive','leave','absent','reset','adjust','exclude'],true)))) {
             dicevote_fail('INACTIVE','当前场次不支持此操作。',409);
         }
         $sid = $s['id'];
@@ -60,10 +60,6 @@ if ($action !== 'view') {
             dv_query($db,'UPDATE attendance_sessions SET start_at=?,game=?,grace=?,early=?,nudge=?,urgent=?,shared=? WHERE id=?',[...$args,$sid]);
             dv_event($db,$sid,0,'管理员','schedule',date('H:i',$s['start']).' → '.date('H:i',$args[0]).'，宽限 '.$args[2].' 分钟');
             dv_sync($db,$round,dv_session($db,$round),$s['start'] !== $args[0]);
-        } elseif ($action === 'share') {
-            $shared = ($b['public'] ?? false) === true;
-            dv_query($db,'UPDATE attendance_sessions SET shared=? WHERE id=?',[(int)$shared,$sid]);
-            dv_event($db,$sid,0,'管理员','share',$shared?'开放档案':'关闭共享');
         } elseif ($action === 'sync') {
             dv_sync($db,$round,$s,false);
         } elseif ($action === 'cancel' || $action === 'close') {
