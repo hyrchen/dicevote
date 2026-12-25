@@ -283,7 +283,7 @@ function dicevote_presets(): array
             'art' => ['/assets/games/123-1.jpg', '/assets/games/123-2.jpg'],
         ],
         124 => [
-            'zh' => '我们到了吗？', 'en' => 'RV There Yet?',
+            'zh' => '我们到了吗？(房车还在那里)', 'en' => 'RV There Yet?',
             'genre' => ['驾驶', '冒险'], 'lang' => '中文', 'dim' => '3D',
             'appid' => 3949040,
             'rating' => ['heybox' => 7.8, 'votes' => '560', 'steam' => 73],
@@ -295,6 +295,34 @@ function dicevote_presets(): array
             'appid' => 3059070,
             'rating' => ['heybox' => 7.1, 'votes' => '29', 'steam' => 85],
             'art' => ['/assets/games/125-1.jpg', '/assets/games/125-2.jpg'],
+        ],
+        126 => [
+            'zh' => '机械狂欢', 'en' => 'Machine Party',
+            'genre' => ['派对', '恐怖'], 'lang' => '中文', 'dim' => '3D',
+            'appid' => 4108000,
+            'rating' => ['heybox' => 8.6, 'votes' => '966', 'steam' => 89],
+            'art' => ['/assets/games/126-1.jpg', '/assets/games/126-2.jpg'],
+        ],
+        127 => [
+            'zh' => '勇敢者之试炼 : Invokyr', 'en' => 'Invokyr',
+            'genre' => ['恐怖', '桌游'], 'lang' => '中文', 'dim' => '3D',
+            'appid' => 3883570,
+            'rating' => ['heybox' => 8.8, 'votes' => '214', 'steam' => 86],
+            'art' => ['/assets/games/127-1.jpg', '/assets/games/127-2.jpg'],
+        ],
+        128 => [
+            'zh' => '背刺派对', 'en' => 'Twisted Party',
+            'genre' => ['派对', '恐怖'], 'lang' => '中文', 'dim' => '3D',
+            'appid' => 4332910,
+            'rating' => ['steam' => 55],
+            'art' => ['/assets/games/128-1.jpg', '/assets/games/128-2.jpg'],
+        ],
+        129 => [
+            'zh' => 'BOMBANANA!', 'en' => 'BOMBANANA!',
+            'genre' => ['解谜', '沟通'], 'lang' => '中文', 'dim' => '3D',
+            'appid' => 4656000,
+            'rating' => ['heybox' => 9.4, 'votes' => '568', 'steam' => 97],
+            'art' => ['/assets/games/129-1.jpg', '/assets/games/129-2.jpg'],
         ],
     ];
 
