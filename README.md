@@ -53,7 +53,7 @@
 ### 📋 前置要求
 
 - PHP 8.0 或更高版本，需要 `pdo_sqlite` 扩展（通常随 PHP 自带）
-- 一个 PHP 可写的站点外目录存放 `dicevote.sqlite`
+- 一个 PHP 可写的目录存放 `dicevote.sqlite`（默认是站点下的 `data/`）
 - 支持 PHP 的 Web 服务器，例如 nginx + PHP-FPM 或 Apache；不需要安装 MySQL
 
 ### 📦 安装与运行
@@ -67,7 +67,7 @@
 3. 点击「创建并进入后台」。页面会创建 `dicevote.sqlite`、12 张表，并把管理员口令散列、cookie 密钥等设置写入数据库的 `settings` 表。
 4. 完成后用刚才设置的口令在 `/admin` 登录。
 
-数据文件默认保存在站点目录之外的 `../dicevote-data` 目录；如果该目录不可写，可以在初始化页面的「数据库存放位置」中改成任意 PHP 可写的绝对路径，页面会自动生成 `api/config.local.php` 来保存这个路径，无需手动编辑。该本地文件已被 git 忽略，上传新版代码不会覆盖。
+数据文件默认保存在站点目录下的 `data/dicevote.sqlite`；如果该目录不可写，可以在初始化页面的「数据库存放位置」中改成任意 PHP 可写的绝对路径，页面会自动生成 `api/config.local.php` 来保存这个路径，无需手动编辑。该本地文件已被 git 忽略，上传新版代码不会覆盖。数据库文件在网站目录内；如果不想让它被直接下载，可在 Nginx 里额外禁止访问 `/data/`，不配置也可以正常使用。
 
 `api/config.php` 只保留默认值，可以随代码一起覆盖。想提前指定数据目录也可以设置环境变量 `DICEVOTE_DATA_DIR`。
 

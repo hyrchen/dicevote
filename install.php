@@ -266,7 +266,7 @@ function h(string $text): string
     </ul>
 
     <?php if (!$allOk): ?>
-      <p class="hint">先修复标红的检查项，再刷新本页。数据目录需要 PHP 进程可写，建议放在站点根目录之外。</p>
+      <p class="hint">先修复标红的检查项，再刷新本页。数据目录需要 PHP 进程可写，默认是站点目录下的 data/。</p>
     <?php endif; ?>
 
     <form class="init" method="post" autocomplete="off">
@@ -279,7 +279,7 @@ function h(string $text): string
       </label>
       <details<?= $dirReady ? '' : ' open' ?>>
         <summary>数据库存放位置（默认即可）</summary>
-        <label class="field" style="margin-top:10px">数据目录（绝对路径，建议在站点根目录之外）
+        <label class="field" style="margin-top:10px">数据目录（绝对路径，默认是站点下的 data/）
           <input type="text" name="data_dir" value="<?= h($dir) ?>" spellcheck="false">
         </label>
         <p class="hint">修改目录时，初始化网页会自动写入 <code>api/config.local.php</code>，不需要你手动编辑。</p>
