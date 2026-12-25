@@ -129,4 +129,10 @@ return [
         v TEXT NULL,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )",
+
+    // 初始化网页写入的系统设置（管理员口令散列、cookie 密钥等）。
+    "CREATE TABLE IF NOT EXISTS settings (
+        k TEXT PRIMARY KEY,
+        v TEXT NOT NULL
+    )",
 ];

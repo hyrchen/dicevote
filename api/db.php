@@ -54,7 +54,7 @@ function dicevote_ensure_schema(PDO $pdo): void
 {
     $tables = ['rounds', 'players', 'cache', 'games', 'scoring',
         'members', 'member_sessions', 'member_limits',
-        'attendance_sessions', 'attendance_records', 'attendance_events'];
+        'attendance_sessions', 'attendance_records', 'attendance_events', 'settings'];
     $marks = implode(',', array_fill(0, count($tables), '?'));
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ($marks)");
     $stmt->execute($tables);

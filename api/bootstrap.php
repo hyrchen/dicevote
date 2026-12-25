@@ -214,31 +214,42 @@ function dicevote_name_banned(string $name): bool
     return false;
 }
 
-/** 后台口令校验 */
-function dicevote_admin_ok(string $given): bool
+/** 读取 SQLite settings 表中的设置 */
+function dicevote_setting(PDO $pdo, string $key): ?string
 {
-    $expected = (string) dicevote_cfg()['admin_token'];
-    return $expected !== '' && hash_equals($expected, $given);
+    $stmt = $pdo->prepare('SELECT v FROM settings WHERE k = ?');
+    $stmt->execute([$key]);
+    $value = $stmt->fetchColumn();
+    return $value === false ? null : (string) $value;
 }
 
-/** 后台 cookie 的值。改口令等于让所有登录失效 */
-function dicevote_admin_cookie_value(): string
+/** 后台口令校验：口令散列由初始化网页写入数据库 */
+function dicevote_admin_ok(string $given): bool
 {
-    return hash_hmac('sha256', 'dicevote-admin', (string) dicevote_cfg()['admin_token']);
+    $hash = dicevote_setting(dicevote_db(), 'admin_hash');
+    return $hash !== null && $hash !== '' && password_verify($given, $hash);
 }
 
 function dicevote_admin_cookie_ok(): bool
 {
+    $secret = dicevote_setting(dicevote_db(), 'cookie_secret');
     $value = $_COOKIE['dicevote_admin'] ?? '';
-    return is_string($value) && $value !== '' && hash_equals(dicevote_admin_cookie_value(), $value);
+    return $secret !== null && $secret !== '' && is_string($value) && $value !== ''
+        && hash_equals(hash_hmac('sha256', 'dicevote-admin', $secret), $value);
 }
 
 function dicevote_admin_set_cookie(bool $clear = false): void
 {
+    $value = '';
+    if (!$clear) {
+        $secret = dicevote_setting(dicevote_db(), 'cookie_secret');
+        if ($secret === null || $secret === '') return;
+        $value = hash_hmac('sha256', 'dicevote-admin', $secret);
+    }
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
-    setcookie('dicevote_admin', $clear ? '' : dicevote_admin_cookie_value(), [
+    setcookie('dicevote_admin', $value, [
         'expires'  => $clear ? time() - 3600 : time() + 7 * 86400,
         'path'     => '/',
         'secure'   => $https,

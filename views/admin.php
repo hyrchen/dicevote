@@ -42,7 +42,7 @@ $title = 'dicevote · 后台';
       <input id="key" type="password" placeholder="口令" autocomplete="current-password">
       <button class="btn btn-primary" type="submit" id="loginBtn">进入</button>
     </form>
-    <p class="hint">口令来自 <code>api/config.local.php</code> 或环境变量 <code>DICEVOTE_ADMIN_TOKEN</code>，登录后 7 天内不用再输。</p>
+    <p class="hint">口令在初始化网页中设置，登录后 7 天内不用再输。<a href="/install.php">打开初始化页面</a></p>
   </div>
 
   <div id="panel"<?php echo $loggedIn ? '' : ' hidden'; ?>>
